@@ -1,52 +1,15 @@
-# Norway's first three administrative levels from Overture Maps, one collection per level:
-# the country (level 0), fylker (Overture `region`, 15) and kommuner (`county`, 357); `class: land`
-# drops the maritime variants Overture also publishes for each. Country defaults to the
-# instance's extent.country_code (NOR). Bumping `release` selects what the next provider run
-# extracts; it does not trigger one.
+# The 19 kommuner the Bergen Line passes through, on the route the Oslo-Bergen trains run (the
+# `bergen_line` collection), from Overture Maps. They were found by intersecting that route with
+# all of Norway's kommuner; the filter keeps them by their Overture (GERS) id, which stays the same
+# across releases. Bumping `release` selects what the next provider run extracts; it does not
+# trigger one.
 #
-# LICENCE: ODbL-1.0 (divisions incorporate OpenStreetMap) — attribution plus share-alike.
-- id: norway_country
-  name: Norway (Overture Maps)
+# LICENCE: ODbL-1.0 (divisions incorporate OpenStreetMap) - attribution plus share-alike.
+- id: bergen_line_kommuner
+  name: Kommuner along the Bergen Line (Overture Maps)
   description: >-
-    Norway's national boundary, administrative level 0, from Overture Maps divisions.
-  license: ODbL-1.0
-  attribution: © OpenStreetMap contributors, © Overture Maps Foundation
-  source_url: https://docs.overturemaps.org/guides/divisions/
-  providers:
-    - name: Overture Maps
-      url: https://overturemaps.org
-  id_property: id
-  provider: overture
-  params:
-    release: 2026-11-18.0
-    theme: divisions
-    filters:
-      subtype: country
-      class: land
-
-- id: norway_fylker
-  name: Fylker (Overture Maps)
-  description: >-
-    Norway's counties (fylker), administrative level 1, from Overture Maps divisions.
-  license: ODbL-1.0
-  attribution: © OpenStreetMap contributors, © Overture Maps Foundation
-  source_url: https://docs.overturemaps.org/guides/divisions/
-  providers:
-    - name: Overture Maps
-      url: https://overturemaps.org
-  id_property: id
-  provider: overture
-  params:
-    release: 2026-11-18.0
-    theme: divisions
-    filters:
-      subtype: region
-      class: land
-
-- id: norway_kommuner
-  name: Kommuner (Overture Maps)
-  description: >-
-    Norway's municipalities (kommuner), administrative level 2, from Overture Maps divisions.
+    The 19 municipalities (kommuner) the Bergen Line passes through between Oslo and Bergen,
+    from Overture Maps divisions.
   license: ODbL-1.0
   attribution: © OpenStreetMap contributors, © Overture Maps Foundation
   source_url: https://docs.overturemaps.org/guides/divisions/
@@ -61,3 +24,23 @@
     filters:
       subtype: county
       class: land
+      id:
+        - 7eafc338-ef1d-4c71-bd29-be3e428a68b7  # Oslo
+        - 340d21fe-ed54-4629-8685-a0a47beb0dc8  # Bærum
+        - f2f241a7-ab9a-4801-9ffb-3893cd069299  # Asker
+        - 8ac100c4-d87b-4345-b27a-edde1901e757  # Lier
+        - 98acae78-63f0-48d2-b547-7d3ba6573e54  # Drammen
+        - 492ec45e-74ab-49e4-a536-33bc1799865b  # Øvre Eiker
+        - 9789ca0f-aba3-425b-8189-5ca32d09fe0a  # Modum
+        - c44e2708-f56d-4fb7-b324-12c66351bf00  # Ringerike
+        - d84f8115-2cd4-4970-ac4a-49298767d15d  # Krødsherad
+        - d36a2fd5-d828-4984-a867-73196bf59bad  # Flå
+        - e5a1beac-37ee-4a86-80d7-1c8100f7f7a9  # Nesbyen
+        - ae6787f3-b210-430a-b06b-5a9c2f63061c  # Gol
+        - 36fe78d7-fd6a-4255-97ee-da17e1d6b1a0  # Ål
+        - 2c86bbcf-07a0-4dce-b362-470dd9dbe457  # Hol
+        - 93e5c340-ecd7-4b15-ac55-0390785fd5d4  # Ulvik
+        - b0b0f440-168e-440c-80b3-95133225237e  # Aurland
+        - dc5aeb93-63ba-425a-814c-aff8fe92ec94  # Voss
+        - 57ff3079-289d-457b-a4be-f5361f7b9509  # Vaksdal
+        - 34734745-6ab1-49c1-a7a8-2d8e5e6b7fc6  # Bergen
