@@ -8,4 +8,4 @@ install: ## Install dependencies with uv
 
 run: ## Start the app with uvicorn
 	set -a && . ./.env && set +a && \
-		uv run uvicorn open_geo_service.main:app --reload --reload-include "*.yaml" --reload-include "*.yml" --port 8002
+		uv run uvicorn open_geo_service.main:service --reload --reload-include "*.yaml" --reload-include "*.yml" --port 8002
