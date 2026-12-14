@@ -1,6 +1,6 @@
-# Norway Geo Service
+# Bergen Railway Climate
 
-This project is based on [Open Geo Service](https://open-geo-service.dhis2.org/) and is intended solely as an example of how Open Geo Service can be adapted for a national context (here, Norwegian climate data). It is not a production service, but a demonstration of adaptation and integration principles.
+This project is based on [Open Geo Service](https://open-geo-service.dhis2.org/) and is used to test it end to end, checking its results against published sources such as Klima i Norge. Its extent covers the 19 kommuner the Bergen Line (Oslo S – Drammen – Hønefoss – Bergen) passes through, from the coast over Hardangervidda to the west coast. It is not a production service.
 
 This repository provides tools and scripts for downloading, processing, and serving Norwegian climate data, including daily temperature and precipitation from seNorge, through the [senorge-geoservice-plugin](https://github.com/MasterMaps/senorge-geoservice-plugin).
 
@@ -8,8 +8,8 @@ This repository provides tools and scripts for downloading, processing, and serv
 
 1. **Clone the repository:**
    ```sh
-   git clone https://github.com/MasterMaps/norway-geo-service.git
-   cd norway-geo-service
+   git clone https://github.com/MasterMaps/bergen-railway-climate.git
+   cd bergen-railway-climate
    ```
 2. **Install dependencies:**
    It is recommended to use [uv](https://github.com/astral-sh/uv) for dependency management.
