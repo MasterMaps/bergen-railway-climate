@@ -1,0 +1,39 @@
+# The Bergen Line as the Oslo-Bergen trains run it (Oslo S - Drammen - Hønefoss - Bergen), from
+# OpenStreetMap's F4 Oslo S -> Bergen route relation: its track merged into one line, and the
+# stations it stops at. The formal Bergensbanen starts at Roa or Hønefoss; this route is the one
+# the extent is drawn around.
+#
+# LICENCE: ODbL-1.0 - attribution plus share-alike.
+- id: bergen_line
+  name: Bergen Line (OpenStreetMap)
+  description: >-
+    The railway route of the Oslo-Bergen trains, Oslo S - Drammen - Hønefoss - Bergen, from
+    OpenStreetMap.
+  license: ODbL-1.0
+  attribution: © OpenStreetMap contributors
+  source_url: https://www.openstreetmap.org/relation/9531101
+  providers:
+    - name: OpenStreetMap
+      url: https://www.openstreetmap.org
+  id_property: id
+  provider: osm_relation
+  params:
+    relation_id: 9531101
+    name: Bergen Line
+
+- id: bergen_line_stations
+  name: Bergen Line stations (OpenStreetMap)
+  description: >-
+    The stations the Oslo-Bergen trains stop at, in route order from Oslo S to Bergen, from
+    OpenStreetMap.
+  license: ODbL-1.0
+  attribution: © OpenStreetMap contributors
+  source_url: https://www.openstreetmap.org/relation/9531101
+  providers:
+    - name: OpenStreetMap
+      url: https://www.openstreetmap.org
+  id_property: id
+  provider: osm_relation
+  params:
+    relation_id: 9531101
+    members: stops

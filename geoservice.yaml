@@ -1,9 +1,9 @@
-id: norway-geo-service
-name: Norway Geo Service
+id: bergen-railway-climate
+name: Bergen Railway Climate
 
 extent:
-  name: Norway
-  bbox: [3.0, 57.0, 32.0, 72.5]
+  name: Bergen Line
+  bbox: [5.14, 59.46, 10.95, 61.07]
   country_code: NOR
 
 data_dir: ./data
