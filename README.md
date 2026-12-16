@@ -57,3 +57,12 @@ curl -X POST http://localhost:8002/ingestions \
   -H "Content-Type: application/json" \
   -d '{"dataset_id": "senorge_temperature_daily", "start": "1990-01-01", "end": "1990-01-31"}'
 ```
+
+## Comparing with Klima i Norge
+
+The instance computes monthly temperature and precipitation per kommune within the height band of each kommune's profile from the Norwegian Centre for Climate Services (KSS, [klimaservicesenter.no](https://klimaservicesenter.no/kss/klimaprofiler/kommune/oslo)): 0–300 m for most kommuner, 300–600 m for Ål and Hol. Their 1991–2020 normals compare with the profiles as follows:
+
+- **Temperature** matches within 0.05 °C in most kommuner. Ulvik and Aurland differ by up to 0.34 °C, because their band is a narrow strip along the fjord and the mean depends on which shoreline cells count.
+- **Precipitation** is higher than in the profiles: by 4% a year in Bergen, 13% in Oslo and 34% in Hol, and most in winter and inland. The profiles use seNorge2018 version 20.05, the version KSS's climate projections were adjusted to. This instance reads version 23.09, the current one, which has more precipitation in winter and less in summer. With KSS's own 1991–2020 grid, the same height-band averaging reproduces the profiles within 1.3%.
+
+So a difference in precipitation from a Klima i Norge figure comes from the seNorge version, not from the processing. For KSS's exact figures, use KSS's reference data on [MET's THREDDS server](https://thredds.met.no/thredds/catalog/KSS/Klima_i_Norge/utgave2025/catalog.html) (`ReferenceIndices` and `DailyReferenceData`).
