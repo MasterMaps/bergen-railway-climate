@@ -1,0 +1,78 @@
+{
+  "id": "monthly_precipitation_total",
+  "summary": "Monthly total of a daily precipitation, published as a dataset",
+  "description": "Loads a published daily precipitation and publishes each calendar month's total (xclim prcptot, freq MS). prcptot converts the daily rate (mm/d) to an amount (mm); a plain sum would keep mm/d. Used by the recipe of senorge_precipitation_monthly.",
+  "parameters": [
+    {
+      "name": "dataset_id",
+      "description": "ID of the published daily collection to load.",
+      "schema": {
+        "type": "string",
+        "subtype": "collection-id"
+      }
+    },
+    {
+      "name": "output_dataset_id",
+      "description": "ID of the monthly dataset to publish; a template with sync: {kind: static} and period_type: monthly.",
+      "schema": {
+        "type": "string"
+      }
+    },
+    {
+      "name": "variable",
+      "description": "Variable name carried through to the published dataset.",
+      "schema": {
+        "type": "string"
+      }
+    },
+    {
+      "name": "temporal_extent",
+      "description": "Days to load as [start, end]; give whole months.",
+      "schema": {
+        "type": "array",
+        "subtype": "temporal-interval"
+      }
+    }
+  ],
+  "process_graph": {
+    "load": {
+      "process_id": "load_collection",
+      "arguments": {
+        "id": {
+          "from_parameter": "dataset_id"
+        },
+        "temporal_extent": {
+          "from_parameter": "temporal_extent"
+        }
+      }
+    },
+    "monthly": {
+      "process_id": "prcptot",
+      "arguments": {
+        "pr": {
+          "from_node": "load"
+        },
+        "freq": "MS"
+      }
+    },
+    "save": {
+      "process_id": "save_result",
+      "arguments": {
+        "data": {
+          "from_node": "monthly"
+        },
+        "format": "Zarr",
+        "options": {
+          "dataset_id": {
+            "from_parameter": "output_dataset_id"
+          },
+          "variable": {
+            "from_parameter": "variable"
+          },
+          "publish": true
+        }
+      },
+      "result": true
+    }
+  }
+}

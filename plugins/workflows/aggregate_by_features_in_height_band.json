@@ -1,0 +1,198 @@
+{
+  "id": "aggregate_by_features_in_height_band",
+  "summary": "Aggregate a dataset within each feature, over the cells in one elevation band",
+  "description": "As aggregate_by_features, but only cells whose elevation lies in [min_elevation, max_elevation) count; cells without an elevation (the sea, in kss_elevation_static) are left out too. Klimaservicesenteret averages each figure in a kommune's climate profile over one 300 m band of the Klima i Norge elevation grid, so this gives values comparable with those profiles. The dataset and the elevation must be on the same grid. A feature with no cells in the band has no value.",
+  "parameters": [
+    {
+      "name": "dataset_id",
+      "description": "ID of the published collection to aggregate.",
+      "schema": {
+        "type": "string",
+        "subtype": "collection-id"
+      }
+    },
+    {
+      "name": "temporal_extent",
+      "description": "Time range to load as [start, end].",
+      "schema": {
+        "type": "array",
+        "subtype": "temporal-interval"
+      }
+    },
+    {
+      "name": "geometries",
+      "description": "GeoJSON FeatureCollection to aggregate within; each feature's id identifies its row.",
+      "schema": {
+        "type": "object",
+        "subtype": "geojson"
+      }
+    },
+    {
+      "name": "min_elevation",
+      "description": "Lowest elevation of the band in metres, included.",
+      "schema": {
+        "type": "number"
+      }
+    },
+    {
+      "name": "max_elevation",
+      "description": "Highest elevation of the band in metres, excluded.",
+      "schema": {
+        "type": "number"
+      }
+    },
+    {
+      "name": "elevation_dataset_id",
+      "description": "ID of the published elevation dataset, on the same grid as dataset_id.",
+      "schema": {
+        "type": "string"
+      },
+      "optional": true,
+      "default": "kss_elevation_static"
+    },
+    {
+      "name": "method",
+      "description": "Spatial aggregation method: mean (default), min, max, sum or median.",
+      "schema": {
+        "type": "string",
+        "enum": [
+          "mean",
+          "min",
+          "max",
+          "sum",
+          "median"
+        ]
+      },
+      "optional": true,
+      "default": "mean"
+    }
+  ],
+  "process_graph": {
+    "load": {
+      "process_id": "load_collection",
+      "arguments": {
+        "id": {
+          "from_parameter": "dataset_id"
+        },
+        "temporal_extent": {
+          "from_parameter": "temporal_extent"
+        }
+      }
+    },
+    "elevation": {
+      "process_id": "load_collection",
+      "arguments": {
+        "id": {
+          "from_parameter": "elevation_dataset_id"
+        }
+      }
+    },
+    "outside": {
+      "process_id": "apply",
+      "arguments": {
+        "data": {
+          "from_node": "elevation"
+        },
+        "context": [
+          {
+            "from_parameter": "min_elevation"
+          },
+          {
+            "from_parameter": "max_elevation"
+          }
+        ],
+        "process": {
+          "process_graph": {
+            "min": {
+              "process_id": "array_element",
+              "arguments": {
+                "data": {
+                  "from_parameter": "context"
+                },
+                "index": 0
+              }
+            },
+            "max": {
+              "process_id": "array_element",
+              "arguments": {
+                "data": {
+                  "from_parameter": "context"
+                },
+                "index": 1
+              }
+            },
+            "in_band": {
+              "process_id": "between",
+              "arguments": {
+                "x": {
+                  "from_parameter": "x"
+                },
+                "min": {
+                  "from_node": "min"
+                },
+                "max": {
+                  "from_node": "max"
+                },
+                "exclude_max": true
+              }
+            },
+            "out_of_band": {
+              "process_id": "not",
+              "arguments": {
+                "x": {
+                  "from_node": "in_band"
+                }
+              }
+            },
+            "no_elevation": {
+              "process_id": "is_nan",
+              "arguments": {
+                "x": {
+                  "from_parameter": "x"
+                }
+              }
+            },
+            "out": {
+              "process_id": "or",
+              "arguments": {
+                "x": {
+                  "from_node": "out_of_band"
+                },
+                "y": {
+                  "from_node": "no_elevation"
+                }
+              },
+              "result": true
+            }
+          }
+        }
+      }
+    },
+    "masked": {
+      "process_id": "mask",
+      "arguments": {
+        "data": {
+          "from_node": "load"
+        },
+        "mask": {
+          "from_node": "outside"
+        }
+      }
+    },
+    "zonal": {
+      "process_id": "aggregate_spatial_weighted",
+      "arguments": {
+        "data": {
+          "from_node": "masked"
+        },
+        "geometries": {
+          "from_parameter": "geometries"
+        },
+        "reducer": {
+          "from_parameter": "method"
+        }
+      },
+      "result": true
+    }
+  }
+}
