@@ -3016,8 +3016,9 @@ wheels = [
 [[package]]
 name = "senorge-geoservice-plugin"
 version = "0.1.0"
-source = { git = "https://github.com/MasterMaps/senorge-geoservice-plugin.git?branch=main#e191354dbc7dbdf2a194b9ede3e281a0b102d43a" }
+source = { git = "https://github.com/MasterMaps/senorge-geoservice-plugin.git?branch=main#dda8128987f03446e20768f48ed109957c027e34" }
 dependencies = [
+    { name = "httpx" },
     { name = "open-geo-service" },
 ]
 
