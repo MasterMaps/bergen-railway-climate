@@ -10,7 +10,7 @@
     arguments:
       dataset_id: senorge_temperature_daily
       variable: tg
-      temporal_extent: ["1990-01-01", "2026-11-30"]
+      temporal_extent: ["1990-01-01", "2026-12-01"] # the end is exclusive
   description: >-
     Monthly mean temperature over Norway at 1 km, the mean of the daily mean temperatures in
     seNorge 2018 (MET Norway), computed by this service from the ingested daily dataset. Matches
@@ -45,7 +45,7 @@
     arguments:
       dataset_id: senorge_precipitation_daily
       variable: rr
-      temporal_extent: ["1990-01-01", "2026-11-30"]
+      temporal_extent: ["1990-01-01", "2026-12-01"] # the end is exclusive
   description: >-
     Monthly precipitation total over Norway at 1 km, the sum of the daily totals in seNorge 2018
     (MET Norway), computed by this service from the ingested daily dataset with xclim's prcptot.
@@ -79,7 +79,7 @@
     arguments:
       dataset_id: senorge_temperature_monthly
       variable: tg
-      temporal_extent: ["1991-01-01", "2020-12-31"]
+      temporal_extent: ["1991-01-01", "2021-01-01"] # the end is exclusive
       frequency: month
   description: >-
     The 1991–2020 normal of monthly mean temperature over Norway at 1 km: for each calendar
@@ -110,7 +110,7 @@
     arguments:
       dataset_id: senorge_precipitation_monthly
       variable: rr
-      temporal_extent: ["1991-01-01", "2020-12-31"]
+      temporal_extent: ["1991-01-01", "2021-01-01"] # the end is exclusive
       frequency: month
   description: >-
     The 1991–2020 normal of monthly precipitation over Norway at 1 km: for each calendar month,
