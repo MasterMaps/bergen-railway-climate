@@ -24,17 +24,25 @@ export function StationPage({ station }: { station: Station }) {
     const [stored, setStored] = useState<StationClimate | null>()
     const [error, setError] = useState<string>()
     const [recent, setRecent] = useState<Recent | null>()
+    const { osm, coordinates } = station
     useEffect(() => {
+        // Keyed on the id, as the route can be loaded again with equal stations; a reply for a
+        // station no longer shown is dropped.
+        let shown = true
         setStored(undefined)
         setRecent(undefined)
-        loadStationClimate(station.osm)
+        loadStationClimate(osm)
             .then((loaded) => {
+                if (!shown) return
                 setStored(loaded)
                 if (!loaded) return setRecent(null)
-                return loadRecent(station.coordinates, loaded.climate.months).then(setRecent)
+                return loadRecent(coordinates, loaded.climate.months).then((days) => shown && setRecent(days))
             })
-            .catch((reason: unknown) => setError(String(reason)))
-    }, [station])
+            .catch((reason: unknown) => shown && setError(String(reason)))
+        return () => {
+            shown = false
+        }
+    }, [osm])
     const climate = stored === undefined ? undefined : (stored?.climate ?? null)
 
     const [lon, lat] = station.coordinates
