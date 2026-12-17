@@ -37,3 +37,21 @@
   params:
     relation_id: 9531101
     members: stops
+
+- id: bergen_line_structures
+  name: Bergen Line tunnels and bridges (OpenStreetMap)
+  description: >-
+    The tunnels and bridges of the Oslo-Bergen trains' route, each a line, from OpenStreetMap.
+    The elevation profile goes straight through them, since the ground above a tunnel or below a
+    bridge is not the track's.
+  license: ODbL-1.0
+  attribution: © OpenStreetMap contributors
+  source_url: https://www.openstreetmap.org/relation/9531101
+  providers:
+    - name: OpenStreetMap
+      url: https://www.openstreetmap.org
+  id_property: id
+  provider: osm_relation
+  params:
+    relation_id: 9531101
+    members: structures

@@ -1,25 +1,53 @@
-import type { Route } from './route'
+import type { MouseEvent } from 'react'
+import { pointAt, type Route } from './route'
 
 const WIDTH = 1000
 const HEIGHT = 260
 const MARGIN = { top: 70, right: 50, bottom: 30, left: 50 }
+const BAND = { tunnel: '#d6d6d6', bridge: '#c7dcef' }
 
-/** Elevation along the line from Bergen to Oslo, as an SVG area chart with the stations marked. */
-export function ElevationProfile({ route }: { route: Route }) {
-    const known = route.samples.filter((sample) => sample.elevation !== null)
-    const length = route.samples.at(-1)?.km ?? 1
-    const top = Math.ceil(Math.max(...known.map((sample) => sample.elevation ?? 0)) / 250) * 250
-    const x = (km: number) => MARGIN.left + (km / length) * (WIDTH - MARGIN.left - MARGIN.right)
+type Props = { route: Route; hoverKm: number | null; onHover: (km: number | null) => void }
+
+/** The track's elevation from Bergen to Oslo, with its stations, tunnels and bridges, marking the hovered position. */
+export function ElevationProfile({ route, hoverKm, onHover }: Props) {
+    const known = route.points.filter((point) => point.elevation !== null)
+    const length = route.points.at(-1)?.km ?? 1
+    const top = Math.ceil(Math.max(...known.map((point) => point.elevation ?? 0)) / 250) * 250
+    const plot = WIDTH - MARGIN.left - MARGIN.right
+    const x = (km: number) => MARGIN.left + (km / length) * plot
     const y = (metres: number) => HEIGHT - MARGIN.bottom - (metres / top) * (HEIGHT - MARGIN.top - MARGIN.bottom)
-    const ground = known.map((sample) => `${x(sample.km).toFixed(1)},${y(sample.elevation ?? 0).toFixed(1)}`)
-    const area = `M${x(known[0]?.km ?? 0)},${y(0)} L${ground.join(' L')} L${x(known.at(-1)?.km ?? 0)},${y(0)} Z`
+    const track = known.map((point) => `${x(point.km).toFixed(1)},${y(point.elevation ?? 0).toFixed(1)}`)
+    const area = `M${x(known[0]?.km ?? 0)},${y(0)} L${track.join(' L')} L${x(known.at(-1)?.km ?? 0)},${y(0)} Z`
     const levels = Array.from({ length: top / 250 + 1 }, (_, index) => index * 250)
     const distances = Array.from({ length: Math.floor(length / 50) + 1 }, (_, index) => index * 50)
+    const hovered = hoverKm === null ? undefined : pointAt(route, hoverKm)
+
+    const move = (event: MouseEvent<SVGSVGElement>) => {
+        const box = event.currentTarget.getBoundingClientRect()
+        const km = (((event.clientX - box.left) / box.width) * WIDTH - MARGIN.left) / plot * length
+        onHover(km >= 0 && km <= length ? km : null)
+    }
 
     return (
         <figure style={{ margin: 0 }}>
-            <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} style={{ width: '100%', height: 'auto' }} role="img">
-                <title>Elevation along the Bergen Line, from Bergen to Oslo</title>
+            <svg
+                viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+                style={{ width: '100%', height: 'auto' }}
+                role="img"
+                onMouseMove={move}
+                onMouseLeave={() => onHover(null)}
+            >
+                <title>Elevation of the Bergen Line, from Bergen to Oslo</title>
+                {route.structures.map((structure) => (
+                    <rect
+                        key={`${structure.kind}-${structure.from}`}
+                        x={x(structure.from)}
+                        width={Math.max(0.5, x(structure.to) - x(structure.from))}
+                        y={MARGIN.top}
+                        height={HEIGHT - MARGIN.top - MARGIN.bottom}
+                        fill={BAND[structure.kind]}
+                    />
+                ))}
                 {levels.map((level) => (
                     <g key={level}>
                         <line x1={MARGIN.left} x2={WIDTH - MARGIN.right} y1={y(level)} y2={y(level)} stroke="#e5e5e5" />
@@ -33,7 +61,7 @@ export function ElevationProfile({ route }: { route: Route }) {
                         {km} km
                     </text>
                 ))}
-                <path d={area} fill="#d9c9b0" stroke="#8a6d46" strokeWidth={1} />
+                <path d={area} fill="#d9c9b0" fillOpacity={0.85} stroke="#8a6d46" strokeWidth={1} />
                 {route.stations.map((station) => (
                     <g key={station.name}>
                         <line
@@ -41,10 +69,12 @@ export function ElevationProfile({ route }: { route: Route }) {
                             x2={x(station.km)}
                             y1={y(station.elevation ?? 0)}
                             y2={MARGIN.top - 4}
-                            stroke="#b5121b"
+                            stroke="#333"
                             strokeDasharray="2 2"
                         />
-                        <circle cx={x(station.km)} cy={y(station.elevation ?? 0)} r={3} fill="#b5121b" />
+                        <circle cx={x(station.km)} cy={y(station.elevation ?? 0)} r={3} fill="#333">
+                            <title>{`${station.name}, ${Math.round(station.elevation ?? 0)} m`}</title>
+                        </circle>
                         <text
                             transform={`translate(${x(station.km) + 3},${MARGIN.top - 8}) rotate(-45)`}
                             fontSize={11}
@@ -54,10 +84,32 @@ export function ElevationProfile({ route }: { route: Route }) {
                         </text>
                     </g>
                 ))}
+                {hovered && (
+                    <g pointerEvents="none">
+                        <line
+                            x1={x(hovered.km)}
+                            x2={x(hovered.km)}
+                            y1={MARGIN.top}
+                            y2={HEIGHT - MARGIN.bottom}
+                            stroke="#000"
+                        />
+                        <circle cx={x(hovered.km)} cy={y(hovered.elevation ?? 0)} r={5} fill="#000" stroke="#fff" />
+                        <text
+                            x={x(hovered.km) + (hovered.km > length * 0.8 ? -8 : 8)}
+                            y={MARGIN.top + 14}
+                            fontSize={12}
+                            textAnchor={hovered.km > length * 0.8 ? 'end' : 'start'}
+                            fill="#000"
+                        >
+                            {`${hovered.km.toFixed(1)} km, ${Math.round(hovered.elevation ?? 0)} m`}
+                            {hovered.structure ? `, ${hovered.structure.name ?? hovered.structure.kind}` : ''}
+                        </text>
+                    </g>
+                )}
             </svg>
             <figcaption style={{ fontSize: 13, color: '#555' }}>
-                Ground elevation every 500 m along the line, from Copernicus DEM GLO-30, a surface model. In a tunnel
-                it is the ground above the track: the peak near Finse is the mountain over the Finse tunnel.
+                Track elevation from Bergen to Oslo. The ground is read every 500 m from Copernicus DEM GLO-30; through
+                tunnels (grey) and over bridges (blue) the track runs straight between their ends, from OpenStreetMap.
             </figcaption>
         </figure>
     )

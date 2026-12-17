@@ -20,6 +20,8 @@ export function App() {
     const [profile, setProfile] = useState<FeatureProfile>()
     const [error, setError] = useState<string>()
     const [route, setRoute] = useState<Route>()
+    // The position along the line, in km from Bergen, that the map and the chart both mark.
+    const [hoverKm, setHoverKm] = useState<number | null>(null)
 
     useEffect(() => {
         loadRoute()
@@ -47,8 +49,8 @@ export function App() {
             {error && <p role="alert">{error}</p>}
             {route ? (
                 <>
-                    <RouteMap route={route} />
-                    <ElevationProfile route={route} />
+                    <RouteMap route={route} hoverKm={hoverKm} onHover={setHoverKm} />
+                    <ElevationProfile route={route} hoverKm={hoverKm} onHover={setHoverKm} />
                 </>
             ) : (
                 <p>Loading the line and its elevation...</p>
