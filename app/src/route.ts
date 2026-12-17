@@ -125,7 +125,9 @@ type Row = { name?: unknown; structure?: unknown; elevation?: unknown; geometry:
 
 /** A feature collection's rows, read from its GeoParquet file, geometries as GeoJSON. */
 async function features(collection: string): Promise<Row[]> {
-    const response = await fetch(`${baseUrl}/features/${collection}/data.parquet`)
+    // GeoService sends no Cache-Control, so a browser may reuse an old copy after a refresh; ask
+    // it to check (a 304 when the collection has not changed).
+    const response = await fetch(`${baseUrl}/features/${collection}/data.parquet`, { cache: 'no-cache' })
     if (!response.ok) {
         throw new Error(`${collection}: ${response.status}`)
     }
