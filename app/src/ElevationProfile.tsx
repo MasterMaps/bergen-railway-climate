@@ -119,7 +119,7 @@ export function ElevationProfile({ route, hoverKm, onHover }: Props) {
                 )}
             </svg>
             <figcaption style={{ fontSize: 13, color: '#555' }}>
-                Track elevation from Bergen to Oslo. The ground is read every 500 m from Kartverket's terrain model (DTM, 25 m);
+                Track elevation from Bergen to Oslo. The ground is read every 500 m from Kartverket's terrain model (DTM, 25 m) and averaged over 1 km each way;
                 through tunnels (darker) and over bridges (blue) the track runs straight between their ends, from
                 OpenStreetMap.
             </figcaption>

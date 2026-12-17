@@ -1,6 +1,7 @@
 import { parquetReadObjects } from 'hyparquet'
 import { compressors } from 'hyparquet-compressors'
 import { baseUrl } from './api/client'
+import { aggregate } from './sample'
 
 export type Structure = { kind: 'tunnel' | 'bridge'; name: string | null; from: number; to: number }
 export type Point = { km: number; coordinates: [number, number]; elevation: number | null; structure: Structure | null }
@@ -10,6 +11,9 @@ export type Route = { line: [number, number][]; points: Point[]; stations: Stati
 // The DEM the profile is sampled from, and the distance between samples along the line.
 const DEM = 'kartverket_dtm_static'
 const STEP_M = 500
+// The DEM reads the ground beside the track too: cuttings, embankments and the slopes at tunnel
+// portals. A track climbs at most about 2.5 %, so a mean over this distance each way stays true to it.
+const SMOOTH_KM = 1
 
 /**
  * The Bergen Line from Bergen to Oslo, its stations, and the track's elevation along it.
@@ -72,12 +76,32 @@ export async function loadRoute(): Promise<Route> {
         }
     }
 
+    smooth(route_points, SMOOTH_KM)
+
     const stations = stationRows.map((row) => {
         const coordinates = row.geometry.coordinates as [number, number]
         const nearest = route_points[closest(route_points, coordinates)]
         return { name: String(row.name), coordinates, km: nearest?.km ?? 0, elevation: nearest?.elevation ?? null }
     })
     return { line, points: route_points, stations: stations.sort((a, b) => a.km - b.km), structures }
+}
+
+/** Replaces each point's elevation with the mean of those within *radius* km of it along the line. */
+function smooth(points: Point[], radius: number) {
+    const elevations = points.map((point) => point.elevation)
+    let first = 0
+    points.forEach((point, index) => {
+        while ((points[first]?.km ?? 0) < point.km - radius) first++
+        let sum = 0
+        let count = 0
+        for (let other = first; other < points.length && (points[other]?.km ?? 0) <= point.km + radius; other++) {
+            const elevation = elevations[other]
+            if (elevation == null) continue
+            sum += elevation
+            count++
+        }
+        if (elevations[index] != null && count > 0) point.elevation = sum / count
+    })
 }
 
 /** The point of the route nearest to *km* along it. */
@@ -108,37 +132,9 @@ async function features(collection: string): Promise<Row[]> {
 
 /** The DEM's value at each point, through one synchronous openEO request. */
 async function sample(points: [number, number][]): Promise<(number | null)[]> {
-    const geometries = {
-        type: 'FeatureCollection',
-        features: points.map((coordinates, index) => ({
-            type: 'Feature',
-            id: String(index),
-            properties: {},
-            geometry: { type: 'Point', coordinates },
-        })),
-    }
-    const process_graph = {
-        load: { process_id: 'load_collection', arguments: { id: DEM, spatial_extent: null, temporal_extent: null } },
-        sample: {
-            process_id: 'aggregate_spatial_weighted',
-            arguments: { data: { from_node: 'load' }, geometries, reducer: 'mean' },
-        },
-        save: { process_id: 'save_result', arguments: { data: { from_node: 'sample' }, format: 'GeoJSON' }, result: true },
-    }
-    const response = await fetch(`${baseUrl}/result`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ process: { process_graph } }),
-    })
-    if (!response.ok) {
-        throw new Error(`elevation: ${response.status}`)
-    }
-    const result = (await response.json()) as {
-        features: { properties: { feature_id: string; elevation: number | null } }[]
-    }
     const values: (number | null)[] = points.map(() => null)
-    for (const feature of result.features) {
-        values[Number(feature.properties.feature_id)] = feature.properties.elevation
+    for (const row of await aggregate(DEM, points)) {
+        values[row.index] = row.properties.elevation as number | null
     }
     return values
 }

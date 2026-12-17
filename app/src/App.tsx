@@ -3,6 +3,7 @@ import { api, COLLECTION, PROFILE } from './api/client'
 import { ElevationProfile } from './ElevationProfile'
 import { loadRoute, type Route } from './route'
 import { RouteMap } from './RouteMap'
+import { StationTable } from './StationTable'
 
 // The feature profile's JSON (`GET /profiles/{id}/{collection}/features/{feature}`). The route
 // declares a plain object, so the fields the app reads are typed here.
@@ -51,6 +52,7 @@ export function App() {
                 <>
                     <RouteMap route={route} hoverKm={hoverKm} onHover={setHoverKm} />
                     <ElevationProfile route={route} hoverKm={hoverKm} onHover={setHoverKm} />
+                    <StationTable route={route} hoverKm={hoverKm} onHover={setHoverKm} />
                 </>
             ) : (
                 <p>Loading the line and its elevation...</p>
