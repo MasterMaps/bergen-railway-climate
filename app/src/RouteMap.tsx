@@ -75,7 +75,7 @@ export function RouteMap({ route, hoverKm, onHover }: Props) {
                     'text-size': 12,
                     // The first of these places that is free of the line and the other labels.
                     'text-variable-anchor': ['left', 'right', 'top', 'bottom', 'top-left', 'top-right', 'bottom-left', 'bottom-right'],
-                    'text-radial-offset': 0.6,
+                    'text-radial-offset': 1.1,
                     'text-padding': 0,
                 },
                 paint: { 'text-halo-color': '#ffffff', 'text-halo-width': 1.5 },

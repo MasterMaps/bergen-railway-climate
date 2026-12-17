@@ -4,7 +4,8 @@ import { pointAt, type Route } from './route'
 const WIDTH = 1000
 const HEIGHT = 260
 const MARGIN = { top: 70, right: 50, bottom: 30, left: 50 }
-const BAND = { tunnel: '#d6d6d6', bridge: '#c7dcef' }
+// Shades of the terrain fill, drawn inside it, so a tunnel or bridge reads as part of the track.
+const BAND = { tunnel: '#8a6d46', bridge: '#3f7fbf' }
 
 type Props = { route: Route; hoverKm: number | null; onHover: (km: number | null) => void }
 
@@ -12,7 +13,8 @@ type Props = { route: Route; hoverKm: number | null; onHover: (km: number | null
 export function ElevationProfile({ route, hoverKm, onHover }: Props) {
     const known = route.points.filter((point) => point.elevation !== null)
     const length = route.points.at(-1)?.km ?? 1
-    const top = Math.ceil(Math.max(...known.map((point) => point.elevation ?? 0)) / 250) * 250
+    // Room above the highest point, below the station names.
+    const top = Math.ceil((Math.max(...known.map((point) => point.elevation ?? 0)) * 1.15) / 250) * 250
     const plot = WIDTH - MARGIN.left - MARGIN.right
     const x = (km: number) => MARGIN.left + (km / length) * plot
     const y = (metres: number) => HEIGHT - MARGIN.bottom - (metres / top) * (HEIGHT - MARGIN.top - MARGIN.bottom)
@@ -38,16 +40,11 @@ export function ElevationProfile({ route, hoverKm, onHover }: Props) {
                 onMouseLeave={() => onHover(null)}
             >
                 <title>Elevation of the Bergen Line, from Bergen to Oslo</title>
-                {route.structures.map((structure) => (
-                    <rect
-                        key={`${structure.kind}-${structure.from}`}
-                        x={x(structure.from)}
-                        width={Math.max(0.5, x(structure.to) - x(structure.from))}
-                        y={MARGIN.top}
-                        height={HEIGHT - MARGIN.top - MARGIN.bottom}
-                        fill={BAND[structure.kind]}
-                    />
-                ))}
+                <defs>
+                    <clipPath id="terrain">
+                        <path d={area} />
+                    </clipPath>
+                </defs>
                 {levels.map((level) => (
                     <g key={level}>
                         <line x1={MARGIN.left} x2={WIDTH - MARGIN.right} y1={y(level)} y2={y(level)} stroke="#e5e5e5" />
@@ -61,7 +58,21 @@ export function ElevationProfile({ route, hoverKm, onHover }: Props) {
                         {km} km
                     </text>
                 ))}
-                <path d={area} fill="#d9c9b0" fillOpacity={0.85} stroke="#8a6d46" strokeWidth={1} />
+                <path d={area} fill="#d9c9b0" />
+                <g clipPath="url(#terrain)">
+                    {route.structures.map((structure) => (
+                        <rect
+                            key={`${structure.kind}-${structure.from}`}
+                            x={x(structure.from)}
+                            width={Math.max(0.5, x(structure.to) - x(structure.from))}
+                            y={MARGIN.top}
+                            height={HEIGHT - MARGIN.top - MARGIN.bottom}
+                            fill={BAND[structure.kind]}
+                            fillOpacity={0.18}
+                        />
+                    ))}
+                </g>
+                <path d={area} fill="none" stroke="#8a6d46" strokeWidth={1} />
                 {route.stations.map((station) => (
                     <g key={station.name}>
                         <line
@@ -109,7 +120,7 @@ export function ElevationProfile({ route, hoverKm, onHover }: Props) {
             </svg>
             <figcaption style={{ fontSize: 13, color: '#555' }}>
                 Track elevation from Bergen to Oslo. The ground is read every 500 m from Copernicus DEM GLO-30; through
-                tunnels (grey) and over bridges (blue) the track runs straight between their ends, from OpenStreetMap.
+                tunnels (darker) and over bridges (blue) the track runs straight between their ends, from OpenStreetMap.
             </figcaption>
         </figure>
     )
