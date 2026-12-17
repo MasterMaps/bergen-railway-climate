@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { loadClimate, type Climate } from './climate'
+import type { Climate } from './climate'
 import { openStation, stationHref } from './pages'
+import { loadNormals } from './profile'
 import type { Route } from './route'
 
 type Props = { route: Route; hoverKm: number | null; onHover: (km: number | null) => void }
@@ -15,13 +16,13 @@ const degrees = (value: number | undefined) => (value === undefined ? '' : `${va
  * marks the station on the map and the chart.
  */
 export function StationTable({ route, hoverKm, onHover }: Props) {
-    const [climate, setClimate] = useState<(Climate | null)[]>([])
+    const [climate, setClimate] = useState<Map<string, Climate>>(new Map())
     const [error, setError] = useState<string>()
     useEffect(() => {
-        loadClimate(route.stations.map((station) => station.coordinates))
+        loadNormals()
             .then(setClimate)
             .catch((reason: unknown) => setError(String(reason)))
-    }, [route])
+    }, [])
 
     return (
         <figure style={{ margin: '8px 0 16px' }}>
@@ -37,8 +38,8 @@ export function StationTable({ route, hoverKm, onHover }: Props) {
                     </tr>
                 </thead>
                 <tbody onMouseLeave={() => onHover(null)}>
-                    {route.stations.map((station, index) => {
-                        const normal = climate[index] ?? undefined
+                    {route.stations.map((station) => {
+                        const normal = climate.get(station.osm)
                         return (
                             <tr
                                 key={station.name}
