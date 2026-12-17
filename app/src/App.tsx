@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react'
 import { api, COLLECTION, PROFILE } from './api/client'
+import { ElevationProfile } from './ElevationProfile'
+import { loadRoute, type Route } from './route'
+import { RouteMap } from './RouteMap'
 
 // The feature profile's JSON (`GET /profiles/{id}/{collection}/features/{feature}`). The route
 // declares a plain object, so the fields the app reads are typed here.
@@ -16,6 +19,13 @@ export function App() {
     const [feature, setFeature] = useState<string>()
     const [profile, setProfile] = useState<FeatureProfile>()
     const [error, setError] = useState<string>()
+    const [route, setRoute] = useState<Route>()
+
+    useEffect(() => {
+        loadRoute()
+            .then(setRoute)
+            .catch((reason: unknown) => setError(String(reason)))
+    }, [])
 
     useEffect(() => {
         api.GET('/features/{collection_id}/names', { params: { path: { collection_id: COLLECTION } } }).then(
@@ -35,6 +45,14 @@ export function App() {
         <main>
             <h1>Climate along the Bergen Line</h1>
             {error && <p role="alert">{error}</p>}
+            {route ? (
+                <>
+                    <RouteMap route={route} />
+                    <ElevationProfile route={route} />
+                </>
+            ) : (
+                <p>Loading the line and its elevation...</p>
+            )}
             <select value={feature ?? ''} onChange={(event) => setFeature(event.target.value)}>
                 <option value="" disabled>
                     Choose a kommune

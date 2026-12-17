@@ -62,7 +62,7 @@ curl -X POST http://localhost:8002/ingestions \
 
 `plugins/profiles/kommune_climate.yaml` gathers each kommune's monthly temperature and precipitation, in its height band, into one profile, which GeoService rebuilds whenever one of its tables updates (profiles per area, in GeoService since CLIM-1764). One kommune's profile is at `/profiles/kommune_climate/bergen_line_kommuner/features/<feature id>`.
 
-`app/` is a React app on the instance's public API that shows the profile of each kommune: an alternative to bringing the values into DHIS2. It is a skeleton for now: choose a kommune and see the latest value of each card. It needs Node.js 22.
+`app/` is a React app on the instance's public API that shows the profile of each kommune: an alternative to bringing the values into DHIS2. It is a skeleton for now: a map of the line and its stations, the elevation along the line from Bergen to Oslo, and a kommune's latest value for each card. The elevation is sampled from `copdem30_elevation_static` every 500 m through one openEO request (`POST /result`), so in a tunnel it is the ground above the track. It needs Node.js 22.
 
 ```sh
 make dev-app        # http://localhost:5173, forwarding the API to the instance on :8002
