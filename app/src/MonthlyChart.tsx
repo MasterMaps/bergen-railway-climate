@@ -29,7 +29,7 @@ export function MonthlyChart({ title, values, format, colour, step }: Props) {
     const shown = hovered === null ? undefined : values[hovered]
 
     return (
-        <figure style={{ margin: 0 }}>
+        <figure style={{ margin: 0, flex: '1 1 380px', maxWidth: WIDTH }}>
             <figcaption style={{ fontSize: 14, fontWeight: 600, marginBottom: 4 }}>{title}</figcaption>
             <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} style={{ width: '100%', height: 'auto' }} role="img" aria-label={title}>
                 {ticks.map((tick) => (

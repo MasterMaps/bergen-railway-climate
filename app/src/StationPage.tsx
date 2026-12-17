@@ -35,7 +35,8 @@ export function StationPage({ station }: { station: Station }) {
     ]
 
     return (
-        <section style={{ marginTop: 12 }}>
+        <article>
+            <h1 style={{ marginBottom: 8 }}>{station.name}</h1>
             <dl style={{ display: 'grid', gridTemplateColumns: 'max-content 1fr', gap: '4px 16px', fontSize: 14 }}>
                 {facts.map(([term, value]) => (
                     <div key={term} style={{ display: 'contents' }}>
@@ -45,7 +46,7 @@ export function StationPage({ station }: { station: Station }) {
                 ))}
             </dl>
 
-            <h3 style={{ marginBottom: 4 }}>Climate, 1991-2020</h3>
+            <h2>Climate, 1991-2020</h2>
             {error && <p role="alert">{error}</p>}
             {climate === undefined && !error && <p>Loading the climate...</p>}
             {climate === null && <p>No climate values for this station.</p>}
@@ -55,7 +56,7 @@ export function StationPage({ station }: { station: Station }) {
                         Mean temperature {degrees(climate.year)}, from {degrees(climate.january)} in January to{' '}
                         {degrees(climate.july)} in July; {millimetres(climate.precipitation)} of precipitation a year.
                     </p>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 32 }}>
                         <MonthlyChart
                             title="Mean temperature"
                             values={climate.months.map((month) => month.temperature)}
@@ -100,6 +101,6 @@ export function StationPage({ station }: { station: Station }) {
                     </p>
                 </>
             )}
-        </section>
+        </article>
     )
 }

@@ -6,7 +6,7 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import { useEffect, useRef, useState } from 'react'
 import { openStation } from './pages'
 import { addTerrain, TERRAIN_LAYER, type TerrainStyle } from './terrain'
-import { pointAt, type Route, type Station } from './route'
+import { pointAt, type Route } from './route'
 
 setWorkerUrl(workerUrl)
 
@@ -18,32 +18,25 @@ const REACH_PX = 30
 // How near a station, in pixels, a click must be to open its page.
 const STATION_PX = 12
 
-type Props = {
-    route: Route
-    hoverKm: number | null
-    onHover: (km: number | null) => void
-    // The station whose page is open: the map zooms to it.
-    station?: Station
-}
+type Props = { route: Route; hoverKm: number | null; onHover: (km: number | null) => void }
 
 /** The Bergen Line and its stations, on OpenFreeMap's Positron base map, marking the hovered position. */
-export function RouteMap({ route, hoverKm, onHover, station }: Props) {
+export function RouteMap({ route, hoverKm, onHover }: Props) {
     const container = useRef<HTMLDivElement>(null)
     const hover = useRef(onHover)
     hover.current = onHover
     const [map, setMap] = useState<MapLibreMap>()
-    const bounds = useRef<LngLatBounds>(undefined)
     const [terrain, setTerrain] = useState<TerrainStyle>()
     const [showTerrain, setShowTerrain] = useState(true)
 
     useEffect(() => {
         if (!container.current) return
         const first = route.line[0] as [number, number]
-        bounds.current = route.line.reduce((box, point) => box.extend(point), new LngLatBounds(first, first))
+        const bounds = route.line.reduce((box, point) => box.extend(point), new LngLatBounds(first, first))
         const created = new MapLibreMap({
             container: container.current,
             style: 'https://tiles.openfreemap.org/styles/positron',
-            bounds: bounds.current,
+            bounds,
             fitBoundsOptions: { padding: 40 },
             attributionControl: { compact: true },
             // The wheel and one finger scroll the page; Cmd/Ctrl and the wheel, or two fingers, move the map.
@@ -173,23 +166,9 @@ export function RouteMap({ route, hoverKm, onHover, station }: Props) {
         })
     }, [map, route, hoverKm])
 
-    // The map fills its box, which a station's panel narrows.
-    useEffect(() => {
-        if (!map || !container.current) return
-        const observer = new ResizeObserver(() => map.resize())
-        observer.observe(container.current)
-        return () => observer.disconnect()
-    }, [map])
-
     useEffect(() => {
         if (map?.getLayer(TERRAIN_LAYER)) map.setLayoutProperty(TERRAIN_LAYER, 'visibility', showTerrain ? 'visible' : 'none')
     }, [map, terrain, showTerrain])
-
-    useEffect(() => {
-        if (!map) return
-        if (station) map.flyTo({ center: station.coordinates, zoom: 10 })
-        else if (bounds.current) map.fitBounds(bounds.current, { padding: 40 })
-    }, [map, station])
 
     return (
         <div style={{ position: 'relative', height: '100%' }}>
