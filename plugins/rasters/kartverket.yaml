@@ -1,0 +1,32 @@
+# Terrain elevation from Kartverket's national height model, the ground the Bergen Line runs on.
+# Copernicus DEM is a surface model (trees and roofs); this is the ground itself.
+- id: kartverket_dtm_static
+  name: Terrain elevation (Kartverket DTM, 25 m)
+  short_name: Elevation
+  variable: elevation
+  description: >-
+    Terrain elevation in metres above sea level from Kartverket's national height model (NHM DTM),
+    read at 25 m from its 1 m model. A terrain model, so it gives ground level, not the top of trees
+    or buildings. The sea is 0.
+  sync:
+    kind: static
+  extents:
+    spatial:
+      bbox: [4.0, 57.9, 31.5, 71.5]
+  ingestion:
+    plugin: rasters.kartverket_dtm.KartverketDtmPlugin
+    params:
+      resolution: 25
+  source_crs: EPSG:25833
+  standard_name: surface_altitude
+  units: m
+  resolution: 25 m x 25 m
+  source: Kartverket, Nasjonal detaljert høydemodell (NHM DTM)
+  source_url: https://kartkatalog.geonorge.no/metadata/dtm-terrengmodell-nasjonal-detaljert-hoydemodell/
+  license: CC-BY-4.0
+  providers:
+    - name: Kartverket
+      url: https://www.kartverket.no/
+  display:
+    colormap: ["#1a7a3c", "#8fbf5a", "#f2e6a0", "#b08a5a", "#7a5a48", "#ffffff"]
+    range: [min, max]

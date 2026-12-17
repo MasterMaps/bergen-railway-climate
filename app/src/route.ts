@@ -8,7 +8,7 @@ export type Station = { name: string; coordinates: [number, number]; km: number;
 export type Route = { line: [number, number][]; points: Point[]; stations: Station[]; structures: Structure[] }
 
 // The DEM the profile is sampled from, and the distance between samples along the line.
-const DEM = 'copdem30_elevation_static'
+const DEM = 'kartverket_dtm_static'
 const STEP_M = 500
 
 /**
