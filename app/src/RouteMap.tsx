@@ -31,6 +31,8 @@ export function RouteMap({ route, hoverKm, onHover }: Props) {
             bounds,
             fitBoundsOptions: { padding: 40 },
             attributionControl: { compact: true },
+            // The wheel and one finger scroll the page; Cmd/Ctrl and the wheel, or two fingers, move the map.
+            cooperativeGestures: true,
         })
         created.on('load', () => {
             // Closed until its button is clicked; a compact attribution opens on a wide map.
