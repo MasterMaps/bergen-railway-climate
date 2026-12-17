@@ -82,7 +82,9 @@ export async function loadRoute(): Promise<Route> {
         const coordinates = row.geometry.coordinates as [number, number]
         const nearest = route_points[closest(route_points, coordinates)]
         // The station's official height where the collection has one, else the profile's.
-        const elevation = typeof row.elevation === 'number' ? row.elevation : (nearest?.elevation ?? null)
+        // Whole metres are int64 in the GeoParquet, which hyparquet reads as a bigint.
+        const official = typeof row.elevation === 'bigint' ? Number(row.elevation) : row.elevation
+        const elevation = typeof official === 'number' ? official : (nearest?.elevation ?? null)
         return { name: String(row.name), coordinates, km: nearest?.km ?? 0, elevation }
     })
     return { line, points: route_points, stations: stations.sort((a, b) => a.km - b.km), structures }
