@@ -81,7 +81,9 @@ export async function loadRoute(): Promise<Route> {
     const stations = stationRows.map((row) => {
         const coordinates = row.geometry.coordinates as [number, number]
         const nearest = route_points[closest(route_points, coordinates)]
-        return { name: String(row.name), coordinates, km: nearest?.km ?? 0, elevation: nearest?.elevation ?? null }
+        // The station's official height where the collection has one, else the profile's.
+        const elevation = typeof row.elevation === 'number' ? row.elevation : (nearest?.elevation ?? null)
+        return { name: String(row.name), coordinates, km: nearest?.km ?? 0, elevation }
     })
     return { line, points: route_points, stations: stations.sort((a, b) => a.km - b.km), structures }
 }
@@ -119,7 +121,7 @@ export function pointAt(route: Route, km: number): Point | undefined {
     return km - before.km < after.km - km ? before : after
 }
 
-type Row = { name?: unknown; structure?: unknown; geometry: { type: string; coordinates: unknown } }
+type Row = { name?: unknown; structure?: unknown; elevation?: unknown; geometry: { type: string; coordinates: unknown } }
 
 /** A feature collection's rows, read from its GeoParquet file, geometries as GeoJSON. */
 async function features(collection: string): Promise<Row[]> {

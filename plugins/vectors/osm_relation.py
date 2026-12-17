@@ -34,14 +34,16 @@ def osm_relation(
     members: str = "track",
     name: str | None = None,
     extra_stops: list[int] | None = None,
+    elevations: dict[int, float] | None = None,
 ) -> tuple[dict[str, Any], str]:
     """Return the relation's track merged into one line feature, its stops, or its structures.
 
     With `members: stops`, stops are points in route order, with `sequence` from 1 and `boarding`
     saying whether passengers may board (`entry_only` roles) or only alight (`exit_only`) there.
     *extra_stops* adds stations on the track that the route passes without stopping, by OSM node
-    id, with no `sequence` and `boarding: not served`. With `members: structures`, each tunnel and bridge is a line, adjoining ways of one kind
-    merged, with `structure` (`tunnel` or `bridge`) and its `name`. Their ends are nodes of the
+    id, with no `sequence` and `boarding: not served`. Each stop's `elevation`, in metres above sea
+    level to the nearest metre, comes from *elevations* (by node id), else from its `ele` tag. With `members:
+    structures`, each tunnel and bridge is a line, adjoining ways of one kind merged, with `structure` (`tunnel` or `bridge`) and its `name`. Their ends are nodes of the
     track, so a reader finds where each starts and ends along it.
     """
     if members not in ("track", "stops", "structures"):
@@ -70,7 +72,13 @@ def osm_relation(
 
     version = str(relation.get("version"))
     if members == "stops":
-        return _stops(relation, root, relation_id, extra_stops or []), version
+        return _stops(
+            relation,
+            root,
+            relation_id,
+            extra_stops or [],
+            {int(node): metres for node, metres in (elevations or {}).items()},
+        ), version
 
     track = [
         m.get("ref")
@@ -151,7 +159,11 @@ def _structures(
 
 
 def _stops(
-    relation: ET.Element, root: ET.Element, relation_id: int, extra_stops: list[int]
+    relation: ET.Element,
+    root: ET.Element,
+    relation_id: int,
+    extra_stops: list[int],
+    elevations: dict[int, float],
 ) -> dict[str, Any]:
     nodes = {n.get("id"): n for n in root.iter("node")}
     features: list[dict[str, Any]] = []
@@ -160,24 +172,11 @@ def _stops(
         node = nodes.get(member.get("ref"))
         if member.get("type") != "node" or role not in _STOP_ROLES or node is None:
             continue
-        tags = {t.get("k"): t.get("v") for t in node.iter("tag")}
-        features.append(
-            {
-                "type": "Feature",
-                "geometry": mapping(
-                    Point(float(node.get("lon", 0)), float(node.get("lat", 0)))
-                ),
-                "properties": {
-                    "id": f"node/{node.get('id')}",
-                    "name": tags.get("name"),
-                    "sequence": len(features) + 1,
-                    "boarding": {
-                        "stop_entry_only": "board only",
-                        "stop_exit_only": "alight only",
-                    }.get(role, "board and alight"),
-                },
-            }
-        )
+        boarding = {
+            "stop_entry_only": "board only",
+            "stop_exit_only": "alight only",
+        }.get(role, "board and alight")
+        features.append(_stop(node, len(features) + 1, boarding, elevations))
     if not features:
         raise ValueError(f"OpenStreetMap relation {relation_id} has no stops")
     for node_id in extra_stops:
@@ -186,19 +185,30 @@ def _stops(
             raise ValueError(
                 f"node {node_id} is not on OpenStreetMap relation {relation_id}'s track"
             )
-        tags = {t.get("k"): t.get("v") for t in node.iter("tag")}
-        features.append(
-            {
-                "type": "Feature",
-                "geometry": mapping(
-                    Point(float(node.get("lon", 0)), float(node.get("lat", 0)))
-                ),
-                "properties": {
-                    "id": f"node/{node_id}",
-                    "name": tags.get("name"),
-                    "sequence": None,
-                    "boarding": "not served",
-                },
-            }
-        )
+        features.append(_stop(node, None, "not served", elevations))
     return {"type": "FeatureCollection", "features": features}
+
+
+def _stop(
+    node: ET.Element, sequence: int | None, boarding: str, elevations: dict[int, float]
+) -> dict[str, Any]:
+    tags = {t.get("k"): t.get("v") for t in node.iter("tag")}
+    elevation = elevations.get(int(node.get("id", 0)))
+    if elevation is None and tags.get("ele"):
+        try:
+            elevation = float(str(tags["ele"]).removesuffix(" m"))
+        except ValueError:
+            elevation = None
+    return {
+        "type": "Feature",
+        "geometry": mapping(
+            Point(float(node.get("lon", 0)), float(node.get("lat", 0)))
+        ),
+        "properties": {
+            "id": f"node/{node.get('id')}",
+            "name": tags.get("name"),
+            "sequence": sequence,
+            "boarding": boarding,
+            "elevation": None if elevation is None else round(elevation),
+        },
+    }

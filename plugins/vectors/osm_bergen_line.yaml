@@ -25,7 +25,9 @@
   name: Bergen Line stations (OpenStreetMap)
   description: >-
     The stations the Oslo-Bergen trains stop at, in route order from Oslo S to Bergen, and
-    Mjølfjell, which they pass (served by local trains Voss-Myrdal), from OpenStreetMap.
+    Mjølfjell, which they pass (served by local trains Voss-Myrdal), from OpenStreetMap. Each
+    station's elevation, in whole metres above sea level, is its official height as recorded in
+    Wikidata (most from the Norwegian Wikipedia station articles).
   license: ODbL-1.0
   attribution: © OpenStreetMap contributors
   source_url: https://www.openstreetmap.org/relation/9531101
@@ -38,6 +40,28 @@
     relation_id: 9531101
     members: stops
     extra_stops: [33054199] # Mjølfjell
+    # Heights above sea level to the nearest metre, from Wikidata (P2044), by OSM node id.
+    elevations:
+      4878688692: 4 # Bergen, Q3267413
+      171556985: 8 # Arna, Q1783876
+      33061379: 43 # Dale, Q1786200
+      33055927: 57 # Voss, Q1783061
+      33054199: 627 # Mjølfjell, Q4580736
+      503683210: 867 # Myrdal, Q671729
+      33055522: 1110 # Hallingskeid, Q5643006
+      33055615: 1222 # Finse, Q800755
+      33055273: 991 # Ustaoset, Q4567675
+      1992629655: 794 # Geilo, Q5530140
+      33054032: 437 # Ål, Q12011493
+      33055413: 207 # Gol, Q5578278
+      33055220: 169 # Nesbyen, Q6997199
+      33054648: 155 # Flå, Q5463735
+      5712251490: 97 # Hønefoss, Q3577026
+      3037280221: 8 # Hokksund, Q2378145
+      12809700596: 2 # Drammen, Q196058
+      2014813986: 104 # Asker, Q2037995
+      2014208509: 12 # Sandvika, Q1280378
+      1776221266: 4 # Oslo S, Q1410317
 
 - id: bergen_line_structures
   name: Bergen Line tunnels and bridges (OpenStreetMap)
