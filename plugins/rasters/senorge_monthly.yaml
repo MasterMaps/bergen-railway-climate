@@ -6,7 +6,7 @@
   name: Monthly mean temperature (seNorge 2018)
   short_name: Temperature monthly
   produced_by:
-    workflow: monthly_mean_temperature
+    workflow: mean_temperature
     arguments:
       dataset_id: senorge_temperature_daily
       variable: tg
@@ -41,7 +41,7 @@
   name: Monthly precipitation (seNorge 2018)
   short_name: Precipitation monthly
   produced_by:
-    workflow: monthly_precipitation_total
+    workflow: precipitation_total
     arguments:
       dataset_id: senorge_precipitation_daily
       variable: rr

@@ -1,6 +1,7 @@
 import { BarChart } from './BarChart'
-import { LAST_YEAR, trend } from './climate'
-import { FREEZING, GROWING, HEAVY, RECENT_DAYS, type Daily, type YearIndices } from './daily'
+import { trend } from './climate'
+import { FREEZING, GROWING, HEAVY, RECENT_DAYS, type Recent } from './daily'
+import type { StationClimate, YearIndices } from './profile'
 
 const WARM = '#c8553d'
 const COLD = '#3b75af'
@@ -12,8 +13,8 @@ const longDate = (date: string) =>
 const more = (value: number, up: string, down: string) => (value < 0 ? down : up)
 
 /** The last days' mean temperature against the 1991-2020 normal for those days, and their precipitation. */
-export function RecentWeather({ daily }: { daily: Daily }) {
-    const { days, precipitation, normalPrecipitation } = daily.recent
+export function RecentWeather({ recent }: { recent: Recent }) {
+    const { days, precipitation, normalPrecipitation } = recent
     const first = days[0]
     const last = days.at(-1)
     if (!first || !last) return null
@@ -35,13 +36,15 @@ export function RecentWeather({ daily }: { daily: Daily }) {
                 format={(value) => `${value > 0 ? '+' : value < 0 ? '−' : ''}${Math.abs(value).toFixed(1)} °C`}
                 colour={(value) => (value < 0 ? COLD : WARM)}
             />
+            <p style={{ fontSize: 13, color: '#555', maxWidth: 760 }}>
+                The normal for a day is interpolated between the 1991-2020 normals of the months around it.
+            </p>
         </section>
     )
 }
 
 /** Yearly counts of freezing, growing-season and heavy-precipitation days, each with its trend. */
-export function DayCounts({ daily }: { daily: Daily }) {
-    const years = daily.years
+export function DayCounts({ years }: { years: YearIndices[] }) {
     if (years.length < 2) return null
     const labels = years.map((year) => (year.year % 5 === 0 ? String(year.year) : ''))
     const names = years.map((year) => String(year.year))
@@ -59,7 +62,7 @@ export function DayCounts({ daily }: { daily: Daily }) {
         <section>
             <h3>Days that matter for the railway</h3>
             <p style={{ fontSize: 14, maxWidth: 760 }}>
-                Per year from {years[0]?.year} to {LAST_YEAR}: freezing days {perDecade(freezing.trend.slope)}, growing-season
+                Per year from {years[0]?.year} to {years.at(-1)?.year}: freezing days {perDecade(freezing.trend.slope)}, growing-season
                 days {perDecade(growing.trend.slope)}, and heavy-precipitation days {perDecade(heavy.trend.slope)}.
             </p>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 32 }}>
@@ -100,24 +103,24 @@ export function DayCounts({ daily }: { daily: Daily }) {
     )
 }
 
-/** The warmest, coldest and wettest days since 1991. */
-export function Records({ daily }: { daily: Daily }) {
-    const { warmest, coldest, wettest } = daily.records
-    const rows: [string, string, string][] = [
-        ['Warmest day', `${warmest.value.toFixed(1)} °C`, warmest.date],
-        ['Coldest day', `${coldest.value.toFixed(1)} °C`, coldest.date],
-        ['Wettest day', `${Math.round(wettest.value)} mm`, wettest.date],
+/** The warmest, coldest and wettest days since the first year stored, with their year. */
+export function Records({ records, first }: { records: StationClimate['records']; first: number }) {
+    const { warmest, coldest, wettest } = records
+    const rows: [string, string, number][] = [
+        ['Warmest day', `${warmest.value.toFixed(1)} °C`, warmest.year],
+        ['Coldest day', `${coldest.value.toFixed(1)} °C`, coldest.year],
+        ['Wettest day', `${Math.round(wettest.value)} mm`, wettest.year],
     ]
     return (
         <section>
-            <h2>Records since 1991</h2>
+            <h2>Records since {first}</h2>
             <table style={{ borderCollapse: 'collapse', fontSize: 14 }}>
                 <tbody>
-                    {rows.map(([label, value, date]) => (
+                    {rows.map(([label, value, year]) => (
                         <tr key={label}>
                             <td style={{ padding: '2px 16px 2px 0', color: '#555' }}>{label}</td>
                             <td style={{ padding: '2px 16px', textAlign: 'right' }}>{value}</td>
-                            <td style={{ padding: '2px 0' }}>{longDate(date)}</td>
+                            <td style={{ padding: '2px 0' }}>in {year}</td>
                         </tr>
                     ))}
                 </tbody>

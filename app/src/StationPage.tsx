@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
-import { loadClimate, type Climate } from './climate'
 import { BarChart } from './BarChart'
 import { ClimateChange } from './ClimateChange'
-import { loadDaily, type Daily } from './daily'
+import { loadRecent, type Recent } from './daily'
 import { DayCounts, RecentWeather, Records } from './DailySections'
+import { FIRST_YEAR, loadStationClimate, type StationClimate } from './profile'
 import type { Station } from './route'
 
 const WARM = '#c8553d'
@@ -16,23 +16,26 @@ const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'Ju
 const degrees = (value: number) => `${value.toFixed(1)} °C`
 const millimetres = (value: number) => `${Math.round(value)} mm`
 
-/** A station's facts, its 1991-2020 climate month by month, and how its climate has changed since. */
+/**
+ * A station's facts, its 1991-2020 climate month by month, and how its climate has changed since,
+ * from the values GeoService stores for the station; the last days are read from the daily data.
+ */
 export function StationPage({ station }: { station: Station }) {
-    const [climate, setClimate] = useState<Climate | null>()
+    const [stored, setStored] = useState<StationClimate | null>()
     const [error, setError] = useState<string>()
-    const [daily, setDaily] = useState<Daily | null>()
+    const [recent, setRecent] = useState<Recent | null>()
     useEffect(() => {
-        setDaily(undefined)
-        loadDaily(station.coordinates)
-            .then(setDaily)
+        setStored(undefined)
+        setRecent(undefined)
+        loadStationClimate(station.osm)
+            .then((loaded) => {
+                setStored(loaded)
+                if (!loaded) return setRecent(null)
+                return loadRecent(station.coordinates, loaded.climate.months).then(setRecent)
+            })
             .catch((reason: unknown) => setError(String(reason)))
     }, [station])
-    useEffect(() => {
-        setClimate(undefined)
-        loadClimate([station.coordinates], true)
-            .then(([normal]) => setClimate(normal ?? null))
-            .catch((reason: unknown) => setError(String(reason)))
-    }, [station])
+    const climate = stored === undefined ? undefined : (stored?.climate ?? null)
 
     const [lon, lat] = station.coordinates
     const facts: [string, React.ReactNode][] = [
@@ -59,8 +62,8 @@ export function StationPage({ station }: { station: Station }) {
                 ))}
             </dl>
 
-            {daily === undefined && <p style={{ fontSize: 14, color: '#555' }}>Loading the daily values...</p>}
-            {daily && <RecentWeather daily={daily} />}
+            {recent === undefined && !error && <p style={{ fontSize: 14, color: '#555' }}>Loading the last days...</p>}
+            {recent && <RecentWeather recent={recent} />}
 
             <h2>Climate, 1991-2020</h2>
             {error && <p role="alert">{error}</p>}
@@ -120,8 +123,8 @@ export function StationPage({ station }: { station: Station }) {
                         differ from the station’s.
                     </p>
                     <ClimateChange climate={climate} />
-                    {daily && <DayCounts daily={daily} />}
-                    {daily && <Records daily={daily} />}
+                    {stored && <DayCounts years={stored.days} />}
+                    {stored && <Records records={stored.records} first={FIRST_YEAR} />}
                 </>
             )}
         </article>

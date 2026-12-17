@@ -1,30 +1,26 @@
-import { LAST_YEAR, mean } from './climate'
+import type { Month } from './climate'
 import { aggregate } from './sample'
 
-// The thresholds the indices count days against, on the daily mean temperature and the day's total.
+// The thresholds the stored day counts use (plugins/rasters/senorge_yearly.yaml).
 export const FREEZING = 0
 export const GROWING = 5
 export const HEAVY = 30
-const NORMAL = { first: 1991, last: 2020 }
 export const RECENT_DAYS = 30
+// Days asked for: enough to hold the last RECENT_DAYS days the daily store has.
+const LOOKBACK_DAYS = 45
 
-type Day = { date: string; temperature: number; precipitation: number }
-export type YearIndices = { year: number; freezing: number; growing: number; heavy: number }
-export type Record = { value: number; date: string }
 export type RecentDay = { date: string; temperature: number; normal: number }
-export type Daily = {
-    years: YearIndices[]
-    records: { warmest: Record; coldest: Record; wettest: Record }
-    recent: { days: RecentDay[]; precipitation: number; normalPrecipitation: number }
-}
+export type Recent = { days: RecentDay[]; precipitation: number; normalPrecipitation: number }
 
 /**
- * A point's days since 1991 from seNorge's daily mean temperature and precipitation, through one
- * request each, as yearly counts of freezing, growing-season and heavy-precipitation days, the
- * records, and the last days against the 1991-2020 normal for the same days of the year.
+ * A point's last days of seNorge's daily mean temperature and precipitation, through one small
+ * request each, against the 1991-2020 normal for those days, which *months* give: the monthly
+ * normal, read as the value at the middle of its month, with the days in between interpolated.
  */
-export async function loadDaily(point: [number, number]): Promise<Daily | null> {
-    const period: [string, string] = [`${NORMAL.first}-01-01`, `${LAST_YEAR + 1}-12-31`]
+export async function loadRecent(point: [number, number], months: Month[]): Promise<Recent | null> {
+    const end = new Date()
+    const start = new Date(end.getTime() - LOOKBACK_DAYS * 86_400_000)
+    const period: [string, string] = [start.toISOString().slice(0, 10), end.toISOString().slice(0, 10)]
     const [temperature, precipitation] = await Promise.all([
         aggregate('senorge_temperature_daily', [point], period),
         aggregate('senorge_precipitation_daily', [point], period),
@@ -34,7 +30,7 @@ export async function loadDaily(point: [number, number]): Promise<Daily | null> 
             .filter((row) => typeof row.properties.rr === 'number')
             .map((row) => [String(row.properties.t).slice(0, 10), row.properties.rr as number])
     )
-    const days: Day[] = temperature
+    const days = temperature
         .filter((row) => typeof row.properties.tg === 'number')
         .map((row) => {
             const date = String(row.properties.t).slice(0, 10)
@@ -42,59 +38,30 @@ export async function loadDaily(point: [number, number]): Promise<Daily | null> 
         })
         .filter((day) => !Number.isNaN(day.precipitation))
         .sort((a, b) => a.date.localeCompare(b.date))
+        .slice(-RECENT_DAYS)
     if (days.length === 0) return null
-    return { years: indices(days), records: records(days), recent: recent(days) }
-}
-
-function indices(days: Day[]): YearIndices[] {
-    const years: YearIndices[] = []
-    for (let year = NORMAL.first; year <= LAST_YEAR; year++) {
-        const own = days.filter((day) => day.date.startsWith(`${year}-`))
-        if (own.length < 365) continue
-        years.push({
-            year,
-            freezing: own.filter((day) => day.temperature < FREEZING).length,
-            growing: own.filter((day) => day.temperature >= GROWING).length,
-            heavy: own.filter((day) => day.precipitation >= HEAVY).length,
-        })
-    }
-    return years
-}
-
-function records(days: Day[]): Daily['records'] {
-    const extreme = (value: (day: Day) => number, better: (a: number, b: number) => boolean) =>
-        days.reduce((best, day) => (better(value(day), best.value) ? { value: value(day), date: day.date } : best), {
-            value: value(days[0] as Day),
-            date: (days[0] as Day).date,
-        })
     return {
-        warmest: extreme((day) => day.temperature, (a, b) => a > b),
-        coldest: extreme((day) => day.temperature, (a, b) => a < b),
-        wettest: extreme((day) => day.precipitation, (a, b) => a > b),
-    }
-}
-
-/** The last days, each with the 1991-2020 mean of the same day of the year. */
-function recent(days: Day[]): Daily['recent'] {
-    const normals = new Map<string, { temperature: number[]; precipitation: number[] }>()
-    for (const day of days) {
-        const year = Number(day.date.slice(0, 4))
-        if (year < NORMAL.first || year > NORMAL.last) continue
-        const key = day.date.slice(5)
-        const entry = normals.get(key) ?? { temperature: [], precipitation: [] }
-        entry.temperature.push(day.temperature)
-        entry.precipitation.push(day.precipitation)
-        normals.set(key, entry)
-    }
-    const last = days.slice(-RECENT_DAYS)
-    const normal = (day: Day) => normals.get(day.date.slice(5))
-    return {
-        days: last.map((day) => ({
+        days: days.map((day) => ({
             date: day.date,
             temperature: day.temperature,
-            normal: mean(normal(day)?.temperature ?? [NaN]),
+            normal: onDay(day.date, months.map((month) => month.temperature)),
         })),
-        precipitation: last.reduce((sum, day) => sum + day.precipitation, 0),
-        normalPrecipitation: last.reduce((sum, day) => sum + mean(normal(day)?.precipitation ?? [NaN]), 0),
+        precipitation: days.reduce((sum, day) => sum + day.precipitation, 0),
+        normalPrecipitation: days.reduce(
+            (sum, day) =>
+                sum + onDay(day.date, months.map((month, index) => month.precipitation / daysIn(day.date, index))),
+            0
+        ),
     }
 }
+
+/** The value on *date* of a quantity given for the middle of each month, interpolated between them. */
+function onDay(date: string, monthly: number[]): number {
+    const month = Number(date.slice(5, 7)) - 1
+    const position = (Number(date.slice(8, 10)) - 0.5) / daysIn(date, month) - 0.5
+    const other = (month + (position < 0 ? 11 : 1)) % 12
+    const share = Math.abs(position)
+    return (monthly[month] ?? NaN) * (1 - share) + (monthly[other] ?? NaN) * share
+}
+
+const daysIn = (date: string, month: number) => new Date(Date.UTC(Number(date.slice(0, 4)), month + 1, 0)).getUTCDate()

@@ -1,5 +1,5 @@
 import { BarChart } from './BarChart'
-import { LAST_YEAR, mean, RECENT_YEARS, trend, type Climate } from './climate'
+import { mean, RECENT_YEARS, trend, type Climate } from './climate'
 
 const WARM = '#c8553d'
 const COLD = '#3b75af'
@@ -24,6 +24,7 @@ export function ClimateChange({ climate }: { climate: Climate }) {
     const recentWarmer = mean(recent.map((year) => year.temperature)) - climate.year
     const recentWetter = (mean(recent.map((year) => year.precipitation)) / climate.precipitation - 1) * 100
     const first = years[0]?.year ?? 1991
+    const last = years.at(-1)?.year ?? first
     const labels = years.map((year) => (year.year % 5 === 0 ? String(year.year) : ''))
     const names = years.map((year) => String(year.year))
 
@@ -31,10 +32,10 @@ export function ClimateChange({ climate }: { climate: Climate }) {
         <section>
             <h2>Climate change since {first}</h2>
             <p style={{ fontSize: 14, maxWidth: 760 }}>
-                From {first} to {LAST_YEAR} the mean temperature has {change(warming.slope * 10, 'risen', 'fallen')} by{' '}
+                From {first} to {last} the mean temperature has {change(warming.slope * 10, 'risen', 'fallen')} by{' '}
                 {Math.abs(warming.slope * 10).toFixed(2)} °C a decade, and precipitation has{' '}
                 {change(wetting.slope * 10, 'risen', 'fallen')} by {Math.abs(wetting.slope * 10).toFixed(1)} % of the normal a
-                decade. The last {RECENT_YEARS} years ({recent[0]?.year}-{LAST_YEAR}) were{' '}
+                decade. The last {RECENT_YEARS} years ({recent[0]?.year}-{last}) were{' '}
                 {Math.abs(recentWarmer).toFixed(1)} °C {change(recentWarmer, 'warmer', 'colder')} and{' '}
                 {Math.abs(recentWetter).toFixed(0)} % {change(recentWetter, 'wetter', 'drier')} than the 1991-2020 normal.
             </p>
@@ -61,7 +62,7 @@ export function ClimateChange({ climate }: { climate: Climate }) {
                 />
             </div>
             <p style={{ fontSize: 13, color: '#555', maxWidth: 760 }}>
-                Each bar is one year; the dashed line is the linear trend from {first} to {LAST_YEAR}. Precipitation varies
+                Each bar is one year; the dashed line is the linear trend from {first} to {last}. Precipitation varies
                 much from one year to the next, so its trend over these years is less certain than the temperature's.
             </p>
         </section>

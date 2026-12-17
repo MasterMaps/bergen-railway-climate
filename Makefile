@@ -21,3 +21,6 @@ build-app: ## Build the app into app/dist
 
 app-api-types: ## Regenerate the app's API types from the running instance
 	cd app && npm run api-types
+
+station-tables: ## Store seNorge's values at each station, for the station profile (instance on :8002)
+	uv run --no-sync python scripts/station_tables.py
