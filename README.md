@@ -58,6 +58,20 @@ curl -X POST http://localhost:8002/ingestions \
   -d '{"dataset_id": "senorge_temperature_daily", "start": "1990-01-01", "end": "1990-01-31"}'
 ```
 
+## The kommune profile and its app
+
+`plugins/profiles/kommune_climate.yaml` gathers each kommune's monthly temperature and precipitation, in its height band, into one profile, which GeoService rebuilds whenever one of its tables updates (profiles per area, in GeoService since CLIM-1764). One kommune's profile is at `/profiles/kommune_climate/bergen_line_kommuner/features/<feature id>`.
+
+`app/` is a React app on the instance's public API that shows the profile of each kommune: an alternative to bringing the values into DHIS2. It is a skeleton for now: choose a kommune and see the latest value of each card. It needs Node.js 22.
+
+```sh
+make dev-app        # http://localhost:5173, forwarding the API to the instance on :8002
+make app-api-types  # after the instance's API changes: the app's types, from its OpenAPI document
+make build-app      # app/dist, for any static host
+```
+
+GeoService serves only its own web app, so the built app is hosted on its own. Build it with the instance's address, `VITE_GEOSERVICE_URL=https://... make build-app`; it reads the API across origins, which GeoService allows.
+
 ## Comparing with Klima i Norge
 
 The instance computes monthly temperature and precipitation per kommune within the height band of each kommune's profile from the Norwegian Centre for Climate Services (KSS, [klimaservicesenter.no](https://klimaservicesenter.no/kss/klimaprofiler/kommune/oslo)): 0–300 m for most kommuner, 300–600 m for Ål and Hol. Their 1991–2020 normals compare with the profiles as follows:
