@@ -33,9 +33,10 @@ export function App() {
     }
     return (
         <main>
-            <h1>Climate along the Bergen Line</h1>
+            <h1 style={{ margin: '8px 0 12px' }}>Climate along the Bergen Line</h1>
             {slug && <p role="alert">No station named {slug} on the line.</p>}
-            <div style={{ height: 520 }}>
+            {/* What is left of the window for the map once the chart and the table's header fit below it. */}
+            <div style={{ height: 'clamp(260px, calc(100vh - 500px), 600px)' }}>
                 <RouteMap route={route} hoverKm={hoverKm} onHover={setHoverKm} />
             </div>
             <ElevationProfile route={route} hoverKm={hoverKm} onHover={setHoverKm} />

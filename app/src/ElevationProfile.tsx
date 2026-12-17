@@ -2,8 +2,8 @@ import type { MouseEvent } from 'react'
 import { stationHref } from './pages'
 import { pointAt, type Route } from './route'
 
-const WIDTH = 1000
-const HEIGHT = 260
+const WIDTH = 1400
+const HEIGHT = 280
 const MARGIN = { top: 70, right: 50, bottom: 30, left: 50 }
 // Shades of the terrain fill, drawn inside it, so a tunnel or bridge reads as part of the track.
 const BAND = { tunnel: '#8a6d46', bridge: '#3f7fbf' }
