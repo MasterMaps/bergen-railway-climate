@@ -4,31 +4,46 @@ import { LngLatBounds, Map as MapLibreMap, setWorkerUrl, type GeoJSONSource } fr
 // Vite builds, as GeoService's own app sets it.
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import { useEffect, useRef, useState } from 'react'
-import { pointAt, type Route } from './route'
+import { openStation } from './pages'
+import { addTerrain, TERRAIN_LAYER, type TerrainStyle } from './terrain'
+import { pointAt, type Route, type Station } from './route'
 
 setWorkerUrl(workerUrl)
 
 const LINE = '#333333'
+const TERRAIN_OPACITY = 0.6
 // How near the line, in pixels, the pointer must be to mark a position on it.
 const REACH_PX = 30
 
-type Props = { route: Route; hoverKm: number | null; onHover: (km: number | null) => void }
+// How near a station, in pixels, a click must be to open its page.
+const STATION_PX = 12
+
+type Props = {
+    route: Route
+    hoverKm: number | null
+    onHover: (km: number | null) => void
+    // The station whose page is open: the map zooms to it.
+    station?: Station
+}
 
 /** The Bergen Line and its stations, on OpenFreeMap's Positron base map, marking the hovered position. */
-export function RouteMap({ route, hoverKm, onHover }: Props) {
+export function RouteMap({ route, hoverKm, onHover, station }: Props) {
     const container = useRef<HTMLDivElement>(null)
     const hover = useRef(onHover)
     hover.current = onHover
     const [map, setMap] = useState<MapLibreMap>()
+    const bounds = useRef<LngLatBounds>(undefined)
+    const [terrain, setTerrain] = useState<TerrainStyle>()
+    const [showTerrain, setShowTerrain] = useState(true)
 
     useEffect(() => {
         if (!container.current) return
         const first = route.line[0] as [number, number]
-        const bounds = route.line.reduce((box, point) => box.extend(point), new LngLatBounds(first, first))
+        bounds.current = route.line.reduce((box, point) => box.extend(point), new LngLatBounds(first, first))
         const created = new MapLibreMap({
             container: container.current,
             style: 'https://tiles.openfreemap.org/styles/positron',
-            bounds,
+            bounds: bounds.current,
             fitBoundsOptions: { padding: 40 },
             attributionControl: { compact: true },
             // The wheel and one finger scroll the page; Cmd/Ctrl and the wheel, or two fingers, move the map.
@@ -39,6 +54,9 @@ export function RouteMap({ route, hoverKm, onHover }: Props) {
             const attribution = container.current?.querySelector('.maplibregl-ctrl-attrib')
             attribution?.classList.remove('maplibregl-compact-show')
             attribution?.removeAttribute('open')
+            addTerrain(created, TERRAIN_OPACITY)
+                .then(setTerrain)
+                .catch((reason: unknown) => console.error('terrain', reason))
             created.addSource('line', {
                 type: 'geojson',
                 data: { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: route.line } },
@@ -113,8 +131,18 @@ export function RouteMap({ route, hoverKm, onHover }: Props) {
             })
             setMap(created)
         })
+        const stationAt = (point: { x: number; y: number }) =>
+            route.stations.find((candidate) => {
+                const screen = created.project(candidate.coordinates)
+                return Math.hypot(screen.x - point.x, screen.y - point.y) < STATION_PX
+            })
+        created.on('click', (event) => {
+            const clicked = stationAt(event.point)
+            if (clicked) openStation(clicked)
+        })
         // The position on the line nearest the pointer, when the pointer is near the line.
         created.on('mousemove', (event) => {
+            created.getCanvas().style.cursor = stationAt(event.point) ? 'pointer' : ''
             let nearest: number | null = null
             let shortest = REACH_PX
             for (const point of route.points) {
@@ -145,5 +173,62 @@ export function RouteMap({ route, hoverKm, onHover }: Props) {
         })
     }, [map, route, hoverKm])
 
-    return <div ref={container} style={{ height: 420 }} />
+    // The map fills its box, which a station's panel narrows.
+    useEffect(() => {
+        if (!map || !container.current) return
+        const observer = new ResizeObserver(() => map.resize())
+        observer.observe(container.current)
+        return () => observer.disconnect()
+    }, [map])
+
+    useEffect(() => {
+        if (map?.getLayer(TERRAIN_LAYER)) map.setLayoutProperty(TERRAIN_LAYER, 'visibility', showTerrain ? 'visible' : 'none')
+    }, [map, terrain, showTerrain])
+
+    useEffect(() => {
+        if (!map) return
+        if (station) map.flyTo({ center: station.coordinates, zoom: 10 })
+        else if (bounds.current) map.fitBounds(bounds.current, { padding: 40 })
+    }, [map, station])
+
+    return (
+        <div style={{ position: 'relative', height: '100%' }}>
+            <div ref={container} style={{ height: '100%' }} />
+            {terrain && (
+                <div
+                    style={{
+                        position: 'absolute',
+                        left: 10,
+                        bottom: 10,
+                        background: 'rgba(255, 255, 255, 0.9)',
+                        padding: '6px 8px',
+                        borderRadius: 4,
+                        fontSize: 12,
+                    }}
+                >
+                    <label style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                        <input type="checkbox" checked={showTerrain} onChange={(event) => setShowTerrain(event.target.checked)} />
+                        Elevation (Kartverket)
+                    </label>
+                    {showTerrain && (
+                        <>
+                            <div
+                                style={{
+                                    width: 160,
+                                    height: 8,
+                                    marginTop: 4,
+                                    opacity: TERRAIN_OPACITY,
+                                    background: `linear-gradient(to right, ${terrain.colours.join(', ')})`,
+                                }}
+                            />
+                            <div style={{ display: 'flex', justifyContent: 'space-between', width: 160 }}>
+                                <span>{terrain.range[0]} m</span>
+                                <span>{terrain.range[1]} m</span>
+                            </div>
+                        </>
+                    )}
+                </div>
+            )}
+        </div>
+    )
 }

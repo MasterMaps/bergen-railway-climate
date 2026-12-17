@@ -3,9 +3,17 @@ import { aggregate } from './sample'
 // The climate normal period, from seNorge's monthly means and totals.
 const NORMAL: [string, string] = ['1991-01-01', '2020-12-31']
 
-export type Climate = { year: number; january: number; july: number; precipitation: number }
+export type Month = { temperature: number; precipitation: number }
+export type Climate = {
+    year: number
+    january: number
+    july: number
+    precipitation: number
+    // January to December: the mean temperature and the mean total precipitation of each month.
+    months: Month[]
+}
 
-/** Each point's 1991-2020 mean temperature (year, January, July) and yearly precipitation. */
+/** Each point's 1991-2020 mean temperature (year, January, July) and yearly precipitation, and its months. */
 export async function loadClimate(points: [number, number][]): Promise<(Climate | null)[]> {
     const [temperature, precipitation] = await Promise.all([
         aggregate('senorge_temperature_monthly', points, NORMAL),
@@ -15,12 +23,16 @@ export async function loadClimate(points: [number, number][]): Promise<(Climate 
         const tg = monthly(temperature, index, 'tg')
         const rr = monthly(precipitation, index, 'rr')
         if (tg.length === 0 || rr.length === 0) return null
+        const months = Array.from({ length: 12 }, (_, index) => ({
+            temperature: mean(tg.filter(([month]) => month === index + 1).map(([, value]) => value)),
+            precipitation: mean(rr.filter(([month]) => month === index + 1).map(([, value]) => value)),
+        }))
         return {
             year: mean(tg.map(([, value]) => value)),
-            january: mean(tg.filter(([month]) => month === 1).map(([, value]) => value)),
-            july: mean(tg.filter(([month]) => month === 7).map(([, value]) => value)),
-            // The mean monthly total, times twelve: the mean yearly total.
-            precipitation: mean(rr.map(([, value]) => value)) * 12,
+            january: months[0]?.temperature ?? NaN,
+            july: months[6]?.temperature ?? NaN,
+            precipitation: months.reduce((sum, month) => sum + month.precipitation, 0),
+            months,
         }
     })
 }

@@ -5,7 +5,18 @@ import { aggregate } from './sample'
 
 export type Structure = { kind: 'tunnel' | 'bridge'; name: string | null; from: number; to: number }
 export type Point = { km: number; coordinates: [number, number]; elevation: number | null; structure: Structure | null }
-export type Station = { name: string; coordinates: [number, number]; km: number; elevation: number | null }
+export type Station = {
+    // The station's name in lower case, which its page's address carries.
+    slug: string
+    name: string
+    // Its OpenStreetMap node, as `node/<id>`.
+    osm: string
+    coordinates: [number, number]
+    km: number
+    elevation: number | null
+    // False for a station the Oslo-Bergen trains pass without stopping.
+    served: boolean
+}
 export type Route = { line: [number, number][]; points: Point[]; stations: Station[]; structures: Structure[] }
 
 // The DEM the profile is sampled from, and the distance between samples along the line.
@@ -85,7 +96,16 @@ export async function loadRoute(): Promise<Route> {
         // Whole metres are int64 in the GeoParquet, which hyparquet reads as a bigint.
         const official = typeof row.elevation === 'bigint' ? Number(row.elevation) : row.elevation
         const elevation = typeof official === 'number' ? official : (nearest?.elevation ?? null)
-        return { name: String(row.name), coordinates, km: nearest?.km ?? 0, elevation }
+        const name = String(row.name)
+        return {
+            slug: name.toLowerCase().replaceAll(' ', '-'),
+            name,
+            osm: String(row.id),
+            coordinates,
+            km: nearest?.km ?? 0,
+            elevation,
+            served: row.boarding !== 'not served',
+        }
     })
     return { line, points: route_points, stations: stations.sort((a, b) => a.km - b.km), structures }
 }
@@ -123,7 +143,7 @@ export function pointAt(route: Route, km: number): Point | undefined {
     return km - before.km < after.km - km ? before : after
 }
 
-type Row = { name?: unknown; structure?: unknown; elevation?: unknown; geometry: { type: string; coordinates: unknown } }
+type Row = { id?: unknown; boarding?: unknown; name?: unknown; structure?: unknown; elevation?: unknown; geometry: { type: string; coordinates: unknown } }
 
 /** A feature collection's rows, read from its GeoParquet file, geometries as GeoJSON. */
 async function features(collection: string): Promise<Row[]> {

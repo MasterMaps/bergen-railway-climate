@@ -1,4 +1,5 @@
 import type { MouseEvent } from 'react'
+import { stationHref } from './pages'
 import { pointAt, type Route } from './route'
 
 const WIDTH = 1000
@@ -74,7 +75,7 @@ export function ElevationProfile({ route, hoverKm, onHover }: Props) {
                 </g>
                 <path d={area} fill="none" stroke="#8a6d46" strokeWidth={1} />
                 {route.stations.map((station) => (
-                    <g key={station.name}>
+                    <a key={station.name} href={stationHref(station)}>
                         <line
                             x1={x(station.km)}
                             x2={x(station.km)}
@@ -83,7 +84,9 @@ export function ElevationProfile({ route, hoverKm, onHover }: Props) {
                             stroke="#333"
                             strokeDasharray="2 2"
                         />
-                        <circle cx={x(station.km)} cy={y(station.elevation ?? 0)} r={3} fill="#333">
+                        <circle cx={x(station.km)} cy={y(station.elevation ?? 0)} r={3} fill="#333" />
+                        {/* A target larger than the dot. */}
+                        <circle cx={x(station.km)} cy={y(station.elevation ?? 0)} r={9} fill="transparent">
                             <title>{`${station.name}, ${Math.round(station.elevation ?? 0)} m`}</title>
                         </circle>
                         <text
@@ -93,7 +96,7 @@ export function ElevationProfile({ route, hoverKm, onHover }: Props) {
                         >
                             {station.name}
                         </text>
-                    </g>
+                    </a>
                 ))}
                 {hovered && (
                     <g pointerEvents="none">

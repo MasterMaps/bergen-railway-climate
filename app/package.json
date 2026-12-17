@@ -11,12 +11,15 @@
         "api-types": "openapi-typescript ${GEOSERVICE_API:-http://127.0.0.1:8002}/openapi.json -o src/api/schema.d.ts"
     },
     "dependencies": {
+        "@carbonplan/zarr-layer": "^0.12.1",
         "hyparquet": "^1.35.2",
         "hyparquet-compressors": "^1.1.5",
+        "icechunk-js": "^0.7.1",
         "maplibre-gl": "~6.7.0",
         "openapi-fetch": "^0.17.0",
         "react": "^18.3.1",
-        "react-dom": "^18.3.1"
+        "react-dom": "^18.3.1",
+        "zarrita": "^0.7.7"
     },
     "devDependencies": {
         "@types/node": "^22.20.8",

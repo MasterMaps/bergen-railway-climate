@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { loadClimate, type Climate } from './climate'
+import { openStation, stationHref } from './pages'
 import type { Route } from './route'
 
 type Props = { route: Route; hoverKm: number | null; onHover: (km: number | null) => void }
@@ -42,9 +43,15 @@ export function StationTable({ route, hoverKm, onHover }: Props) {
                             <tr
                                 key={station.name}
                                 onMouseEnter={() => onHover(station.km)}
-                                style={{ background: hoverKm === station.km ? '#f0f0f0' : undefined }}
+                                onClick={() => openStation(station)}
+                                style={{
+                                    background: hoverKm === station.km ? '#f0f0f0' : undefined,
+                                    cursor: 'pointer',
+                                }}
                             >
-                                <td style={CELL}>{station.name}</td>
+                                <td style={CELL}>
+                                    <a href={stationHref(station)}>{station.name}</a>
+                                </td>
                                 <td style={NUMBER}>
                                     {station.elevation === null ? '' : `${Math.round(station.elevation)} m`}
                                 </td>

@@ -1,0 +1,105 @@
+import { useEffect, useState } from 'react'
+import { loadClimate, type Climate } from './climate'
+import { MONTH_NAMES, MonthlyChart } from './MonthlyChart'
+import type { Station } from './route'
+
+const WARM = '#c8553d'
+const COLD = '#3b75af'
+const WET = '#1f9e89'
+
+const degrees = (value: number) => `${value.toFixed(1)} °C`
+const millimetres = (value: number) => `${Math.round(value)} mm`
+
+/** A station's facts and its 1991-2020 climate, month by month. */
+export function StationPage({ station }: { station: Station }) {
+    const [climate, setClimate] = useState<Climate | null>()
+    const [error, setError] = useState<string>()
+    useEffect(() => {
+        setClimate(undefined)
+        loadClimate([station.coordinates])
+            .then(([normal]) => setClimate(normal ?? null))
+            .catch((reason: unknown) => setError(String(reason)))
+    }, [station])
+
+    const [lon, lat] = station.coordinates
+    const facts: [string, React.ReactNode][] = [
+        ['Elevation', station.elevation === null ? 'unknown' : `${Math.round(station.elevation)} m above sea level`],
+        ['Along the line', `${station.km.toFixed(1)} km from Bergen`],
+        ['Oslo-Bergen trains', station.served ? 'stop here' : 'pass without stopping'],
+        [
+            'Location',
+            <a key="osm" href={`https://www.openstreetmap.org/${station.osm}`}>
+                {`${lat.toFixed(4)}° N, ${lon.toFixed(4)}° E`}
+            </a>,
+        ],
+    ]
+
+    return (
+        <section style={{ marginTop: 12 }}>
+            <dl style={{ display: 'grid', gridTemplateColumns: 'max-content 1fr', gap: '4px 16px', fontSize: 14 }}>
+                {facts.map(([term, value]) => (
+                    <div key={term} style={{ display: 'contents' }}>
+                        <dt style={{ color: '#555' }}>{term}</dt>
+                        <dd style={{ margin: 0 }}>{value}</dd>
+                    </div>
+                ))}
+            </dl>
+
+            <h3 style={{ marginBottom: 4 }}>Climate, 1991-2020</h3>
+            {error && <p role="alert">{error}</p>}
+            {climate === undefined && !error && <p>Loading the climate...</p>}
+            {climate === null && <p>No climate values for this station.</p>}
+            {climate && (
+                <>
+                    <p style={{ fontSize: 14 }}>
+                        Mean temperature {degrees(climate.year)}, from {degrees(climate.january)} in January to{' '}
+                        {degrees(climate.july)} in July; {millimetres(climate.precipitation)} of precipitation a year.
+                    </p>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                        <MonthlyChart
+                            title="Mean temperature"
+                            values={climate.months.map((month) => month.temperature)}
+                            format={degrees}
+                            colour={(value) => (value < 0 ? COLD : WARM)}
+                            step={5}
+                        />
+                        <MonthlyChart
+                            title="Precipitation"
+                            values={climate.months.map((month) => month.precipitation)}
+                            format={millimetres}
+                            colour={() => WET}
+                            step={100}
+                        />
+                    </div>
+                    <details style={{ marginTop: 12, fontSize: 13 }}>
+                        <summary>As a table</summary>
+                        <table style={{ borderCollapse: 'collapse', marginTop: 8 }}>
+                            <thead>
+                                <tr>
+                                    <th style={{ textAlign: 'left', padding: '2px 12px' }}>Month</th>
+                                    <th style={{ textAlign: 'right', padding: '2px 12px' }}>Mean temperature</th>
+                                    <th style={{ textAlign: 'right', padding: '2px 12px' }}>Precipitation</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {climate.months.map((month, index) => (
+                                    <tr key={index}>
+                                        <td style={{ padding: '2px 12px' }}>{MONTH_NAMES[index]}</td>
+                                        <td style={{ textAlign: 'right', padding: '2px 12px' }}>{degrees(month.temperature)}</td>
+                                        <td style={{ textAlign: 'right', padding: '2px 12px' }}>
+                                            {millimetres(month.precipitation)}
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </details>
+                    <p style={{ fontSize: 13, color: '#555' }}>
+                        From seNorge 2018 (MET Norway), for the 1 km cell around the station, whose mean height can
+                        differ from the station’s.
+                    </p>
+                </>
+            )}
+        </section>
+    )
+}
