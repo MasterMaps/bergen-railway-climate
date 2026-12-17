@@ -1,22 +1,26 @@
 import { useEffect, useState } from 'react'
 import { loadClimate, type Climate } from './climate'
-import { MONTH_NAMES, MonthlyChart } from './MonthlyChart'
+import { BarChart } from './BarChart'
+import { ClimateChange } from './ClimateChange'
 import type { Station } from './route'
 
 const WARM = '#c8553d'
 const COLD = '#3b75af'
 const WET = '#1f9e89'
 
+const MONTHS = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D']
+const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+
 const degrees = (value: number) => `${value.toFixed(1)} °C`
 const millimetres = (value: number) => `${Math.round(value)} mm`
 
-/** A station's facts and its 1991-2020 climate, month by month. */
+/** A station's facts, its 1991-2020 climate month by month, and how its climate has changed since. */
 export function StationPage({ station }: { station: Station }) {
     const [climate, setClimate] = useState<Climate | null>()
     const [error, setError] = useState<string>()
     useEffect(() => {
         setClimate(undefined)
-        loadClimate([station.coordinates])
+        loadClimate([station.coordinates], true)
             .then(([normal]) => setClimate(normal ?? null))
             .catch((reason: unknown) => setError(String(reason)))
     }, [station])
@@ -57,16 +61,20 @@ export function StationPage({ station }: { station: Station }) {
                         {degrees(climate.july)} in July; {millimetres(climate.precipitation)} of precipitation a year.
                     </p>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 32 }}>
-                        <MonthlyChart
+                        <BarChart
                             title="Mean temperature"
                             values={climate.months.map((month) => month.temperature)}
+                            labels={MONTHS}
+                            names={MONTH_NAMES}
                             format={degrees}
                             colour={(value) => (value < 0 ? COLD : WARM)}
                             step={5}
                         />
-                        <MonthlyChart
+                        <BarChart
                             title="Precipitation"
                             values={climate.months.map((month) => month.precipitation)}
+                            labels={MONTHS}
+                            names={MONTH_NAMES}
                             format={millimetres}
                             colour={() => WET}
                             step={100}
@@ -99,6 +107,7 @@ export function StationPage({ station }: { station: Station }) {
                         From seNorge 2018 (MET Norway), for the 1 km cell around the station, whose mean height can
                         differ from the station’s.
                     </p>
+                    <ClimateChange climate={climate} />
                 </>
             )}
         </article>
