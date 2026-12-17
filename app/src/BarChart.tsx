@@ -13,8 +13,8 @@ type Props = {
     format: (value: number) => string
     // The bar's colour, from its value (to set two sides of zero apart).
     colour: (value: number) => string
-    // The axis step, in the values' unit.
-    step: number
+    // The axis step, in the values' unit; a round step for about four intervals when left out.
+    step?: number
     // A straight line from the first bar to the last, such as a linear trend.
     line?: [number, number]
 }
@@ -23,6 +23,7 @@ type Props = {
 export function BarChart({ title, values, labels, names, format, colour, step, line }: Props) {
     const [hovered, setHovered] = useState<number | null>(null)
     const all = line ? [...values, ...line] : values
+    step ??= roundStep(Math.max(...all, 0) - Math.min(...all, 0))
     const low = Math.min(0, Math.floor(Math.min(...all) / step) * step)
     const high = Math.max(0, Math.ceil(Math.max(...all) / step) * step)
     const plot = { width: WIDTH - MARGIN.left - MARGIN.right, height: HEIGHT - MARGIN.top - MARGIN.bottom }
@@ -97,4 +98,11 @@ export function BarChart({ title, values, labels, names, format, colour, step, l
             </svg>
         </figure>
     )
+}
+
+/** 1, 2 or 5 times a power of ten, near a quarter of *span*. */
+function roundStep(span: number): number {
+    const rough = (span || 1) / 4
+    const power = 10 ** Math.floor(Math.log10(rough))
+    return ([1, 2, 5, 10].find((factor) => factor * power >= rough) ?? 10) * power
 }

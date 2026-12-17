@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { loadClimate, type Climate } from './climate'
 import { BarChart } from './BarChart'
 import { ClimateChange } from './ClimateChange'
+import { loadDaily, type Daily } from './daily'
+import { DayCounts, RecentWeather, Records } from './DailySections'
 import type { Station } from './route'
 
 const WARM = '#c8553d'
@@ -18,6 +20,13 @@ const millimetres = (value: number) => `${Math.round(value)} mm`
 export function StationPage({ station }: { station: Station }) {
     const [climate, setClimate] = useState<Climate | null>()
     const [error, setError] = useState<string>()
+    const [daily, setDaily] = useState<Daily | null>()
+    useEffect(() => {
+        setDaily(undefined)
+        loadDaily(station.coordinates)
+            .then(setDaily)
+            .catch((reason: unknown) => setError(String(reason)))
+    }, [station])
     useEffect(() => {
         setClimate(undefined)
         loadClimate([station.coordinates], true)
@@ -49,6 +58,9 @@ export function StationPage({ station }: { station: Station }) {
                     </div>
                 ))}
             </dl>
+
+            {daily === undefined && <p style={{ fontSize: 14, color: '#555' }}>Loading the daily values...</p>}
+            {daily && <RecentWeather daily={daily} />}
 
             <h2>Climate, 1991-2020</h2>
             {error && <p role="alert">{error}</p>}
@@ -108,6 +120,8 @@ export function StationPage({ station }: { station: Station }) {
                         differ from the station’s.
                     </p>
                     <ClimateChange climate={climate} />
+                    {daily && <DayCounts daily={daily} />}
+                    {daily && <Records daily={daily} />}
                 </>
             )}
         </article>
