@@ -1,7 +1,12 @@
 import 'maplibre-gl/dist/maplibre-gl.css'
-import { LngLatBounds, Map as MapLibreMap } from 'maplibre-gl'
+import { LngLatBounds, Map as MapLibreMap, setWorkerUrl } from 'maplibre-gl'
+// MapLibre looks for its worker beside its own file, which a bundle moves; this is the worker
+// Vite builds, as GeoService's own app sets it.
+import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import { useEffect, useRef } from 'react'
 import type { Route } from './route'
+
+setWorkerUrl(workerUrl)
 
 /** The Bergen Line and its stations, on OpenFreeMap's Positron base map. */
 export function RouteMap({ route }: { route: Route }) {
