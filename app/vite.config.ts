@@ -11,7 +11,7 @@ export default defineConfig({
     plugins: [react()],
     server: {
         proxy: {
-            '^/(profiles|features|datasets|result|stac)(/|$)': { target: api, changeOrigin: false },
+            '^/(profiles|features|datasets|tables|result|stac)(/|$)': { target: api, changeOrigin: false },
         },
     },
 })
