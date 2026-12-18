@@ -793,58 +793,13 @@ export interface paths {
         };
         /**
          * Get Profile Definition
-         * @description A profile's definition, and for each of its feature collections whether its file is built.
+         * @description A profile's definition, its table dataset, and for each feature collection what its build found.
+         *
+         *     `cards` is null until the current definition is built for the collection. Each card has the
+         *     name of the table it reads, its period type and unit, why it was `left_out` when it was, and
+         *     `notes` on its comparison.
          */
         get: operations["get_profile_definition_profiles__profile_id__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/profiles/{profile_id}/{collection_id}/data.parquet": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Download Profile
-         * @description Serve the Parquet file holding the profile's values for every feature of the collection.
-         *
-         *     Sorted by feature in row groups of a few features each, so a client reading ranges reads
-         *     one feature's rows without the rest.
-         */
-        get: operations["download_profile_profiles__profile_id___collection_id__data_parquet_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/profiles/{profile_id}/{collection_id}/features/{feature_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Feature Profile
-         * @description One feature's profile: per card the latest value, its comparison and their difference, and its series.
-         *
-         *     A card split `by` a column gives, for each period, its `parts`: one value, comparison and
-         *     difference per value of that column, with its label.
-         *
-         *     A card whose table is not published, cannot be read as values per feature, or has no row
-         *     for this feature is listed under `left_out` with the reason, not in its section.
-         */
-        get: operations["get_feature_profile_profiles__profile_id___collection_id__features__feature_id__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -939,7 +894,16 @@ export interface paths {
         get: operations["get_dataset_datasets__dataset_id__get"];
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Delete Dataset
+         * @description Delete every version of the dataset, its files and its sync schedule. Operators only.
+         *
+         *     Refused with 409 while an ingest, sync, refresh or openEO job writes it, or while a pipeline
+         *     or a derived dataset's recipe uses it; the detail names each, to change or delete first.
+         *     Its access restriction stays, for data ingested again under the same id. 503 when the
+         *     dataset is deleted but some files remain; deleting it again or a restart removes them.
+         */
+        delete: operations["delete_dataset_datasets__dataset_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2187,15 +2151,22 @@ export interface components {
          */
         DatasetProvenance: {
             /**
-             * Producer Job Id
-             * @description Id of the openEO job whose save_result produced the dataset.
+             * Producer Kind
+             * @description What produced it: an openEO job, or a profile's builder.
+             * @default openeo_job
+             * @enum {string}
              */
-            producer_job_id: string;
+            producer_kind: "openeo_job" | "profile";
+            /**
+             * Producer Job Id
+             * @description Id of the openEO job whose save_result produced the dataset; None for a profile.
+             */
+            producer_job_id?: string | null;
             /**
              * Producer Job Href
              * @description Relative API path of the producing job.
              */
-            producer_job_href: string;
+            producer_job_href?: string | null;
             /**
              * Process Sha256
              * @description Digest of the process graph the job ran.
@@ -5446,71 +5417,6 @@ export interface operations {
             };
         };
     };
-    download_profile_profiles__profile_id___collection_id__data_parquet_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                profile_id: string;
-                collection_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_feature_profile_profiles__profile_id___collection_id__features__feature_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                profile_id: string;
-                collection_id: string;
-                feature_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     list_data_sources_data_sources_get: {
         parameters: {
             query?: never;
@@ -5613,6 +5519,71 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_dataset_datasets__dataset_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dataset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The credential does not carry the tier this route needs. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDetail"];
+                };
+            };
+            /** @description No such resource. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDetail"];
+                };
+            };
+            /** @description Refused in the resource's current state; the detail says why. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Not possible now; try again. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDetail"];
                 };
             };
         };
