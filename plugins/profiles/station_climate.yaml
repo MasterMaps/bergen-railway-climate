@@ -4,7 +4,6 @@ description: >-
   Temperature, precipitation, the days that matter for the railway and the year's extremes at
   each station of the Bergen Line, from seNorge 2018 (MET Norway), for the 1 km cell the station
   is in.
-features: [bergen_line_stations]
 sections:
   - title: Month by month
     cards:
