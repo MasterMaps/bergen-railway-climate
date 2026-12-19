@@ -24,12 +24,12 @@ export type StationClimate = {
   records: { warmest: Extreme; coldest: Extreme; wettest: Extreme };
 };
 
-// Each station's cards, by OpenStreetMap id and then card id, each a series of periods.
-type Cards = Map<string, MonthValue[]>;
-let profiles: Promise<Map<string, Cards>> | undefined;
+// Each station's indicators, by OpenStreetMap id and then indicator id, each a series of periods.
+type Indicators = Map<string, MonthValue[]>;
+let profiles: Promise<Map<string, Indicators>> | undefined;
 
 /** Every station's profile, read on first use. */
-function loadProfiles(): Promise<Map<string, Cards>> {
+function loadProfiles(): Promise<Map<string, Indicators>> {
   profiles ??= readProfiles().catch((reason: unknown) => {
     profiles = undefined; // let a later call try again
     throw reason;
@@ -37,23 +37,23 @@ function loadProfiles(): Promise<Map<string, Cards>> {
   return profiles;
 }
 
-async function readProfiles(): Promise<Map<string, Cards>> {
+async function readProfiles(): Promise<Map<string, Indicators>> {
   const response = await fetch(`${baseUrl}/tables/${PROFILE}/data.parquet`, {
     cache: "no-cache",
   });
   if (!response.ok) throw new Error(`Station profiles: ${response.status}`);
   const rows = (await parquetReadObjects({
     file: await response.arrayBuffer(),
-    columns: ["collection_id", "card", "feature_id", "period", "value"],
+    columns: ["collection_id", "indicator", "feature_id", "period", "value"],
     compressors,
   })) as {
     collection_id: string;
-    card: string;
+    indicator: string;
     feature_id: string;
     period: Date | string;
     value: number | null;
   }[];
-  const stations = new Map<string, Cards>();
+  const stations = new Map<string, Indicators>();
   for (const row of rows) {
     if (row.collection_id !== COLLECTION || typeof row.value !== "number")
       continue;
@@ -61,20 +61,20 @@ async function readProfiles(): Promise<Map<string, Cards>> {
       row.period instanceof Date
         ? row.period.toISOString()
         : String(row.period);
-    const cards =
+    const indicators =
       stations.get(row.feature_id) ?? new Map<string, MonthValue[]>();
-    const series = cards.get(row.card) ?? [];
+    const series = indicators.get(row.indicator) ?? [];
     series.push({
       year: Number(start.slice(0, 4)),
       month: Number(start.slice(5, 7)),
       value: row.value,
     });
-    cards.set(row.card, series);
-    stations.set(row.feature_id, cards);
+    indicators.set(row.indicator, series);
+    stations.set(row.feature_id, indicators);
   }
   // A table keeps a feature's rows together, but not in period order.
-  for (const cards of stations.values()) {
-    for (const series of cards.values())
+  for (const indicators of stations.values()) {
+    for (const series of indicators.values())
       series.sort((a, b) => a.year - b.year || a.month - b.month);
   }
   return stations;
@@ -84,9 +84,9 @@ async function readProfiles(): Promise<Map<string, Cards>> {
 export async function loadStationClimate(
   osm: string,
 ): Promise<StationClimate | null> {
-  const cards = (await loadProfiles()).get(osm);
-  if (!cards) return null;
-  const series = (id: string) => cards.get(id) ?? [];
+  const indicators = (await loadProfiles()).get(osm);
+  if (!indicators) return null;
+  const series = (id: string) => indicators.get(id) ?? [];
   const yearly = (id: string) =>
     new Map(
       series(id)
@@ -146,10 +146,10 @@ export async function loadStationClimate(
 /** Every station's 1991-2020 normal, by its OpenStreetMap id. */
 export async function loadNormals(): Promise<Map<string, Climate>> {
   const normals = new Map<string, Climate>();
-  for (const [station, cards] of await loadProfiles()) {
+  for (const [station, indicators] of await loadProfiles()) {
     const climate = normal(
-      cards.get("temperature_monthly") ?? [],
-      cards.get("precipitation_monthly") ?? [],
+      indicators.get("temperature_monthly") ?? [],
+      indicators.get("precipitation_monthly") ?? [],
     );
     if (climate) normals.set(station, climate);
   }
