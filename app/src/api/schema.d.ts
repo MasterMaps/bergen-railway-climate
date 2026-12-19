@@ -716,6 +716,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tables": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Save To Table
+         * @description Run a workflow once and save its values per feature to a table dataset, with no pipeline.
+         *
+         *     For values wanted once, or with no period, such as elevation at a set of stations; a
+         *     pipeline keeps a table up to date instead. The table dataset is created on the first save
+         *     and follows the `aggregation` schema, or `static_aggregation` for a result with no time
+         *     axis. A later save replaces the whole table, or with an interval, *start* and *end* or one
+         *     bound in the workflow's arguments, the stored rows of the interval's periods. Answers with
+         *     the dataset, as `GET /datasets/{id}`.
+         *
+         *     Pass ``Prefer: respond-async`` to queue it as a background job and get 202 with
+         *     ``Location: /ingestions/jobs/{id}`` under any mount prefix, as for ``POST /ingestions``.
+         *     Refused with 409 for a table another writer keeps (a pipeline or a data source) or an id
+         *     another kind of dataset holds, before anything runs, for a run that read a restricted
+         *     dataset, and for a save of periods a later computation has written since its run started;
+         *     with 400 for a request the workflow cannot run or the table cannot take.
+         */
+        post: operations["save_to_table_tables_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tables/{dataset_id}/rows": {
         parameters: {
             query?: never;
@@ -756,50 +790,6 @@ export interface paths {
          *     The `data` asset of its STAC collection: the one file the store keeps, as the record names it.
          */
         get: operations["download_table_tables__dataset_id__data_parquet_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/profiles": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List Profile Definitions
-         * @description Every profile: its feature collections, sections and cards, with their display keys.
-         */
-        get: operations["list_profile_definitions_profiles_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/profiles/{profile_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Profile Definition
-         * @description A profile's definition, its table dataset, and for each feature collection what its build found.
-         *
-         *     `cards` is null until the current definition is built for the collection. Each card has the
-         *     name of the table it reads, its period type and unit, why it was `left_out` when it was, and
-         *     `notes` on its comparison.
-         */
-        get: operations["get_profile_definition_profiles__profile_id__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2056,9 +2046,14 @@ export interface components {
             current_snapshot_id?: string | null;
             /**
              * Changed
-             * @description Whether the input has been updated since the producing job read it. None when that cannot be told: the job did not record what it read, the input has no snapshots (a feature collection), or it is no longer published.
+             * @description Whether the input has been updated since the producing job read it: a feature collection by its version, a raster by its snapshot. None when that cannot be told: the job did not record what it read, or the input is no longer published.
              */
             changed?: boolean | null;
+            /**
+             * Note
+             * @description What the producer noted on the input, such as a profile's card left out because the input has more than one row per feature and period.
+             */
+            note?: string | null;
             /**
              * Href
              * @description Relative API path of the input dataset.
@@ -2152,14 +2147,14 @@ export interface components {
         DatasetProvenance: {
             /**
              * Producer Kind
-             * @description What produced it: an openEO job, or a profile's builder.
+             * @description An openEO job, a workflow run saved to a table dataset (`POST /tables`), or a profile's builder.
              * @default openeo_job
              * @enum {string}
              */
-            producer_kind: "openeo_job" | "profile";
+            producer_kind: "openeo_job" | "workflow_run" | "profile";
             /**
              * Producer Job Id
-             * @description Id of the openEO job whose save_result produced the dataset; None for a profile.
+             * @description Id of the openEO job whose save_result produced the dataset; None for a workflow run or a profile.
              */
             producer_job_id?: string | null;
             /**
@@ -2695,7 +2690,7 @@ export interface components {
         };
         /**
          * GraphNode
-         * @description One component: a data source, dataset, feature collection, workflow or destination.
+         * @description One component: a data source, dataset, feature collection, workflow, profile or destination.
          */
         GraphNode: {
             /**
@@ -2707,7 +2702,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "source" | "dataset" | "features" | "workflow" | "destination";
+            kind: "source" | "dataset" | "features" | "workflow" | "profile" | "destination";
             /**
              * Label
              * @description Display name.
@@ -2718,6 +2713,8 @@ export interface components {
              * @description The id the node stands for (dataset id, workflow id).
              */
             ref?: string | null;
+            /** @description What a dataset or feature collection holds, as its dataset record's `itemType`. */
+            item_type?: components["schemas"]["DatasetItemType"] | null;
             /**
              * Meta
              * @description Short facts: coverage, schedule, workflow.
@@ -4045,6 +4042,34 @@ export interface components {
             /** @description Planner output describing how Open Geo Service interpreted the sync request. */
             sync_detail?: components["schemas"]["SyncDetail"] | null;
         };
+        /**
+         * TableSave
+         * @description A workflow to run once, and the table dataset its values are saved to.
+         */
+        TableSave: {
+            /**
+             * Dataset Id
+             * @description Id of the table dataset the values are saved to, created on the first save.
+             */
+            dataset_id: string;
+            /**
+             * Name
+             * @description Display name of the table dataset. Defaults to its id.
+             */
+            name?: string | null;
+            /** @description The workflow and its arguments, as a pipeline binds them. A feature collection is bound as `{"from_features": "<collection id>"}`. */
+            workflow: components["schemas"]["WorkflowReference"];
+            /**
+             * Start
+             * @description First period of the interval the workflow's temporal-interval parameter receives, named as the source names its periods (`2025-01`), as a date or as a timestamp. Leave start and end out for a source with no periods, to run the workflow over everything it reads, or when the workflow's arguments bind its interval, which is then the save's.
+             */
+            start?: string | null;
+            /**
+             * End
+             * @description Last period of the interval, with start.
+             */
+            end?: string | null;
+        };
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -5288,6 +5313,48 @@ export interface operations {
             };
         };
     };
+    save_to_table_tables_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                prefer?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TableSave"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DatasetDetailRecord"];
+                };
+            };
+            /** @description Queued; follow the Location header to the job. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_table_rows_tables__dataset_id__rows_get: {
         parameters: {
             query?: {
@@ -5350,61 +5417,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_profile_definitions_profiles_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    }[];
-                };
-            };
-        };
-    };
-    get_profile_definition_profiles__profile_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                profile_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
             };
             /** @description Validation Error */
             422: {
