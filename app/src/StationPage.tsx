@@ -3,7 +3,7 @@ import { BarChart } from './BarChart'
 import { ClimateChange } from './ClimateChange'
 import { loadRecent, type Recent } from './daily'
 import { DayCounts, RecentWeather, Records } from './DailySections'
-import { FIRST_YEAR, loadStationClimate, type StationClimate } from './profile'
+import { FIRST_YEAR, loadStationClimate, type StationClimate } from './stationClimate'
 import type { Station } from './route'
 
 const WARM = '#c8553d'

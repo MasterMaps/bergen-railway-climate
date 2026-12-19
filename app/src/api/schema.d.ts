@@ -2050,11 +2050,6 @@ export interface components {
              */
             changed?: boolean | null;
             /**
-             * Note
-             * @description What the producer noted on the input, such as a profile's card left out because the input has more than one row per feature and period.
-             */
-            note?: string | null;
-            /**
              * Href
              * @description Relative API path of the input dataset.
              */
@@ -2147,14 +2142,14 @@ export interface components {
         DatasetProvenance: {
             /**
              * Producer Kind
-             * @description An openEO job, a workflow run saved to a table dataset (`POST /tables`), or a profile's builder.
+             * @description An openEO job, or a workflow run saved to a table dataset (`POST /tables`).
              * @default openeo_job
              * @enum {string}
              */
-            producer_kind: "openeo_job" | "workflow_run" | "profile";
+            producer_kind: "openeo_job" | "workflow_run";
             /**
              * Producer Job Id
-             * @description Id of the openEO job whose save_result produced the dataset; None for a workflow run or a profile.
+             * @description Id of the openEO job whose save_result produced the dataset; None for a workflow run.
              */
             producer_job_id?: string | null;
             /**
@@ -2690,7 +2685,7 @@ export interface components {
         };
         /**
          * GraphNode
-         * @description One component: a data source, dataset, feature collection, workflow, profile or destination.
+         * @description One component: a data source, dataset, feature collection, workflow or destination.
          */
         GraphNode: {
             /**
@@ -2702,7 +2697,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "source" | "dataset" | "features" | "workflow" | "profile" | "destination";
+            kind: "source" | "dataset" | "features" | "workflow" | "destination";
             /**
              * Label
              * @description Display name.
@@ -2713,8 +2708,6 @@ export interface components {
              * @description The id the node stands for (dataset id, workflow id).
              */
             ref?: string | null;
-            /** @description What a dataset or feature collection holds, as its dataset record's `itemType`. */
-            item_type?: components["schemas"]["DatasetItemType"] | null;
             /**
              * Meta
              * @description Short facts: coverage, schedule, workflow.

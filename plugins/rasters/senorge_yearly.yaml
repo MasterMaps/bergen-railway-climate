@@ -1,7 +1,7 @@
-# Yearly values derived from the ingested seNorge daily stores, for the station profile
-# (plugins/profiles/station_climate.yaml) and the map. Each is made by its recipe, from the data
-# source page, over the full years ingested; a recipe refreshed on each daily sync would compute
-# a year from the days the sync added only.
+# Yearly values derived from the ingested seNorge daily stores, for the station tables
+# (scripts/station_tables.py) and the map. Each is made by its recipe, from the data source
+# page, over the full years ingested; a recipe refreshed on each daily sync would compute a year
+# from the days the sync added only.
 - id: senorge_temperature_yearly
   name: Yearly mean temperature (seNorge 2018)
   short_name: Temperature yearly

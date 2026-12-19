@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { Climate } from './climate'
 import { openStation, stationHref } from './pages'
-import { loadNormals } from './profile'
+import { loadNormals } from './stationClimate'
 import type { Route } from './route'
 
 type Props = { route: Route; hoverKm: number | null; onHover: (km: number | null) => void }

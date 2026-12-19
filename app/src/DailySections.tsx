@@ -1,7 +1,7 @@
 import { BarChart } from './BarChart'
 import { trend } from './climate'
 import { FREEZING, GROWING, HEAVY, RECENT_DAYS, type Recent } from './daily'
-import type { StationClimate, YearIndices } from './profile'
+import type { StationClimate, YearIndices } from './stationClimate'
 
 const WARM = '#c8553d'
 const COLD = '#3b75af'

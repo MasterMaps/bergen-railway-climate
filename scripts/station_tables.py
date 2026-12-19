@@ -1,4 +1,4 @@
-"""Create and run the pipelines that store seNorge's values at each station, for the station profile.
+"""Create and run the pipelines that store seNorge's values at each station, for the app.
 
 Each pipeline samples one dataset at the stations of bergen_line_stations and delivers the values
 to a table, senorge_<name>_stations. Run it once the datasets in plugins/rasters/senorge_monthly.yaml
