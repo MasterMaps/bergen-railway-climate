@@ -1,7 +1,7 @@
 {
-  "id": "monthly_precipitation_total",
-  "summary": "Monthly total of a daily precipitation, published as a dataset",
-  "description": "Loads a published daily precipitation and publishes each calendar month's total (xclim prcptot, freq MS). prcptot converts the daily rate (mm/d) to an amount (mm); a plain sum would keep mm/d. Used by the recipe of senorge_precipitation_monthly.",
+  "id": "wet_days",
+  "summary": "Days a year with precipitation at or above a threshold",
+  "description": "Counts, for each year, the days with at least the threshold of precipitation (xclim's wetdays), from a published daily precipitation. Used by the recipe of senorge_heavy_precipitation_days_yearly.",
   "parameters": [
     {
       "name": "dataset_id",
@@ -13,7 +13,7 @@
     },
     {
       "name": "output_dataset_id",
-      "description": "ID of the monthly dataset to publish; a template with sync: {kind: static} and period_type: monthly.",
+      "description": "ID of the yearly dataset to publish; a template with sync: {kind: static} and period_type: yearly.",
       "schema": {
         "type": "string"
       }
@@ -27,10 +27,17 @@
     },
     {
       "name": "temporal_extent",
-      "description": "Days to load as [start, end]; give whole months.",
+      "description": "Days to load as [start, end]; give whole years.",
       "schema": {
         "type": "array",
         "subtype": "temporal-interval"
+      }
+    },
+    {
+      "name": "thresh",
+      "description": "The threshold with its unit, such as \"30 mm/d\".",
+      "schema": {
+        "type": "string"
       }
     }
   ],
@@ -46,20 +53,23 @@
         }
       }
     },
-    "monthly": {
-      "process_id": "prcptot",
+    "count": {
+      "process_id": "wetdays",
       "arguments": {
         "pr": {
           "from_node": "load"
         },
-        "freq": "MS"
+        "thresh": {
+          "from_parameter": "thresh"
+        },
+        "freq": "YS"
       }
     },
     "save": {
       "process_id": "save_result",
       "arguments": {
         "data": {
-          "from_node": "monthly"
+          "from_node": "count"
         },
         "format": "Zarr",
         "options": {

@@ -1,0 +1,88 @@
+{
+  "id": "days_below_temperature",
+  "summary": "Days a year with a daily mean temperature below a threshold",
+  "description": "Counts, for each year, the days whose mean temperature is below the threshold (xclim's tg_days_below), from a published daily mean temperature. Used by the recipe of senorge_freezing_days_yearly.",
+  "parameters": [
+    {
+      "name": "dataset_id",
+      "description": "ID of the published daily collection to load.",
+      "schema": {
+        "type": "string",
+        "subtype": "collection-id"
+      }
+    },
+    {
+      "name": "output_dataset_id",
+      "description": "ID of the yearly dataset to publish; a template with sync: {kind: static} and period_type: yearly.",
+      "schema": {
+        "type": "string"
+      }
+    },
+    {
+      "name": "variable",
+      "description": "Variable name carried through to the published dataset.",
+      "schema": {
+        "type": "string"
+      }
+    },
+    {
+      "name": "temporal_extent",
+      "description": "Days to load as [start, end]; give whole years.",
+      "schema": {
+        "type": "array",
+        "subtype": "temporal-interval"
+      }
+    },
+    {
+      "name": "thresh",
+      "description": "The threshold with its unit, such as \"0 degC\".",
+      "schema": {
+        "type": "string"
+      }
+    }
+  ],
+  "process_graph": {
+    "load": {
+      "process_id": "load_collection",
+      "arguments": {
+        "id": {
+          "from_parameter": "dataset_id"
+        },
+        "temporal_extent": {
+          "from_parameter": "temporal_extent"
+        }
+      }
+    },
+    "count": {
+      "process_id": "tg_days_below",
+      "arguments": {
+        "tas": {
+          "from_node": "load"
+        },
+        "thresh": {
+          "from_parameter": "thresh"
+        },
+        "freq": "YS"
+      }
+    },
+    "save": {
+      "process_id": "save_result",
+      "arguments": {
+        "data": {
+          "from_node": "count"
+        },
+        "format": "Zarr",
+        "options": {
+          "dataset_id": {
+            "from_parameter": "output_dataset_id"
+          },
+          "variable": {
+            "from_parameter": "variable"
+          },
+          "publish": true
+        }
+      },
+      "result": true
+    }
+  }
+}

@@ -8,3 +8,6 @@ __pycache__/
 .DS_Store
 
 norway-server.log
+
+app/node_modules/
+app/dist/

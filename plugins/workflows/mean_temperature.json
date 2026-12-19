@@ -1,0 +1,106 @@
+{
+  "id": "mean_temperature",
+  "summary": "Monthly or yearly mean of a daily mean temperature, published as a dataset",
+  "description": "Loads a published daily mean temperature and publishes the mean of each calendar month or year (aggregate_temporal_period with mean), the way MET Norway computes seNorge's monthly means. It keeps the input's units; xclim's tg_mean would return kelvin. Used by the recipes of senorge_temperature_monthly and senorge_temperature_yearly.",
+  "parameters": [
+    {
+      "name": "dataset_id",
+      "description": "ID of the published daily collection to load.",
+      "schema": {
+        "type": "string",
+        "subtype": "collection-id"
+      }
+    },
+    {
+      "name": "output_dataset_id",
+      "description": "ID of the monthly dataset to publish; a template with sync: {kind: static} and period_type: monthly.",
+      "schema": {
+        "type": "string"
+      }
+    },
+    {
+      "name": "variable",
+      "description": "Variable name carried through to the published dataset.",
+      "schema": {
+        "type": "string"
+      }
+    },
+    {
+      "name": "temporal_extent",
+      "description": "Days to load as [start, end]; give whole months.",
+      "schema": {
+        "type": "array",
+        "subtype": "temporal-interval"
+      }
+    },
+    {
+      "name": "period",
+      "description": "The period to average over: month (the default) or year.",
+      "schema": {
+        "type": "string",
+        "enum": [
+          "month",
+          "year"
+        ]
+      },
+      "default": "month",
+      "optional": true
+    }
+  ],
+  "process_graph": {
+    "load": {
+      "process_id": "load_collection",
+      "arguments": {
+        "id": {
+          "from_parameter": "dataset_id"
+        },
+        "temporal_extent": {
+          "from_parameter": "temporal_extent"
+        }
+      }
+    },
+    "save": {
+      "process_id": "save_result",
+      "arguments": {
+        "data": {
+          "from_node": "mean"
+        },
+        "format": "Zarr",
+        "options": {
+          "dataset_id": {
+            "from_parameter": "output_dataset_id"
+          },
+          "variable": {
+            "from_parameter": "variable"
+          },
+          "publish": true
+        }
+      },
+      "result": true
+    },
+    "mean": {
+      "process_id": "aggregate_temporal_period",
+      "arguments": {
+        "data": {
+          "from_node": "load"
+        },
+        "period": {
+          "from_parameter": "period"
+        },
+        "reducer": {
+          "process_graph": {
+            "mean": {
+              "process_id": "mean",
+              "arguments": {
+                "data": {
+                  "from_parameter": "data"
+                }
+              },
+              "result": true
+            }
+          }
+        }
+      }
+    }
+  }
+}

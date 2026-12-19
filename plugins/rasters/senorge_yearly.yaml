@@ -1,0 +1,248 @@
+# Yearly values derived from the ingested seNorge daily stores, for the station tables
+# (scripts/station_tables.py) and the map. Each is made by its recipe, from the data source
+# page, over the full years ingested; a recipe refreshed on each daily sync would compute a year
+# from the days the sync added only.
+- id: senorge_temperature_yearly
+  name: Yearly mean temperature (seNorge 2018)
+  short_name: Temperature yearly
+  produced_by:
+    workflow: mean_temperature
+    arguments:
+      dataset_id: senorge_temperature_daily
+      variable: tg
+      period: year
+      temporal_extent: ["1990-01-01", "2026-01-01"] # the end is exclusive
+  description: >-
+    Yearly mean temperature over Norway at 1 km, the mean of the daily mean temperatures in
+    seNorge 2018 (MET Norway), computed by this service from the ingested daily dataset.
+  variable: tg
+  period_type: yearly
+  sync:
+    kind: static
+  source_crs: EPSG:32633
+  units: degC
+  resolution: 1 km x 1 km
+  source: Derived from seNorge 2018 daily mean temperature
+  source_url: https://thredds.met.no/thredds/catalog/senorge/seNorge_2018/Archive/catalog.html
+  license: CC-BY-4.0
+  providers:
+    - name: MET Norway
+      url: https://www.met.no/
+  display:
+    colormap: rdbu_r
+    range: [-10.0, 10.0]
+    nodata: -999.99
+
+- id: senorge_precipitation_yearly
+  name: Yearly precipitation (seNorge 2018)
+  short_name: Precipitation yearly
+  produced_by:
+    workflow: precipitation_total
+    arguments:
+      dataset_id: senorge_precipitation_daily
+      variable: rr
+      freq: YS
+      temporal_extent: ["1990-01-01", "2026-01-01"]
+  description: >-
+    Yearly precipitation total over Norway at 1 km, the sum of the daily totals in seNorge 2018
+    (MET Norway), computed by this service from the ingested daily dataset with xclim's prcptot.
+  standard_name: lwe_thickness_of_precipitation_amount
+  variable: rr
+  period_type: yearly
+  sync:
+    kind: static
+  source_crs: EPSG:32633
+  units: mm
+  cell_methods: "time: sum"
+  resolution: 1 km x 1 km
+  source: Derived from seNorge 2018 daily precipitation
+  source_url: https://thredds.met.no/thredds/catalog/senorge/seNorge_2018/Archive/catalog.html
+  license: CC-BY-4.0
+  providers:
+    - name: MET Norway
+      url: https://www.met.no/
+  display:
+    colormap: blues
+    range: [0.0, 4000.0]
+    nodata: -999.99
+
+- id: senorge_freezing_days_yearly
+  name: Freezing days a year (seNorge 2018)
+  short_name: Freezing days
+  produced_by:
+    workflow: days_below_temperature
+    arguments:
+      dataset_id: senorge_temperature_daily
+      variable: freezing_days
+      thresh: 0 degC
+      temporal_extent: ["1990-01-01", "2026-01-01"]
+  description: >-
+    The days of each year with a daily mean temperature below 0 °C, over Norway at 1 km, from
+    seNorge 2018 (MET Norway), counted by this service with xclim's tg_days_below.
+  variable: freezing_days
+  period_type: yearly
+  sync:
+    kind: static
+  source_crs: EPSG:32633
+  units: days
+  resolution: 1 km x 1 km
+  source: Derived from seNorge 2018 daily mean temperature
+  source_url: https://thredds.met.no/thredds/catalog/senorge/seNorge_2018/Archive/catalog.html
+  license: CC-BY-4.0
+  providers:
+    - name: MET Norway
+      url: https://www.met.no/
+  display:
+    colormap: blues
+    range: [0.0, 300.0]
+
+- id: senorge_growing_days_yearly
+  name: Growing-season days a year (seNorge 2018)
+  short_name: Growing-season days
+  produced_by:
+    workflow: days_above_temperature
+    arguments:
+      dataset_id: senorge_temperature_daily
+      variable: growing_days
+      thresh: 5 degC
+      temporal_extent: ["1990-01-01", "2026-01-01"]
+  description: >-
+    The days of each year with a daily mean temperature of 5 °C or more, over Norway at 1 km,
+    from seNorge 2018 (MET Norway), counted by this service with xclim's tg_days_above.
+  variable: growing_days
+  period_type: yearly
+  sync:
+    kind: static
+  source_crs: EPSG:32633
+  units: days
+  resolution: 1 km x 1 km
+  source: Derived from seNorge 2018 daily mean temperature
+  source_url: https://thredds.met.no/thredds/catalog/senorge/seNorge_2018/Archive/catalog.html
+  license: CC-BY-4.0
+  providers:
+    - name: MET Norway
+      url: https://www.met.no/
+  display:
+    colormap: greens
+    range: [0.0, 250.0]
+
+- id: senorge_heavy_precipitation_days_yearly
+  name: Heavy-precipitation days a year (seNorge 2018)
+  short_name: Heavy-precipitation days
+  produced_by:
+    workflow: wet_days
+    arguments:
+      dataset_id: senorge_precipitation_daily
+      variable: heavy_precipitation_days
+      thresh: 30 mm/d
+      temporal_extent: ["1990-01-01", "2026-01-01"]
+  description: >-
+    The days of each year with 30 mm of precipitation or more, over Norway at 1 km, from seNorge
+    2018 (MET Norway), counted by this service with xclim's wetdays.
+  variable: heavy_precipitation_days
+  period_type: yearly
+  sync:
+    kind: static
+  source_crs: EPSG:32633
+  units: days
+  resolution: 1 km x 1 km
+  source: Derived from seNorge 2018 daily precipitation
+  source_url: https://thredds.met.no/thredds/catalog/senorge/seNorge_2018/Archive/catalog.html
+  license: CC-BY-4.0
+  providers:
+    - name: MET Norway
+      url: https://www.met.no/
+  display:
+    colormap: blues
+    range: [0.0, 40.0]
+
+# The year's extremes, for the records on the station page.
+- id: senorge_warmest_day_yearly
+  name: Warmest day of the year (seNorge 2018)
+  short_name: Warmest day
+  produced_by:
+    workflow: yearly_maximum
+    arguments:
+      dataset_id: senorge_temperature_daily
+      variable: tg
+      temporal_extent: ["1990-01-01", "2026-01-01"]
+  description: >-
+    The highest daily mean temperature of each year, over Norway at 1 km, from seNorge 2018
+    (MET Norway), computed by this service from the ingested daily dataset.
+  variable: tg
+  period_type: yearly
+  sync:
+    kind: static
+  source_crs: EPSG:32633
+  units: degC
+  resolution: 1 km x 1 km
+  source: Derived from seNorge 2018 daily mean temperature
+  source_url: https://thredds.met.no/thredds/catalog/senorge/seNorge_2018/Archive/catalog.html
+  license: CC-BY-4.0
+  providers:
+    - name: MET Norway
+      url: https://www.met.no/
+  display:
+    colormap: rdbu_r
+    range: [-30.0, 30.0]
+    nodata: -999.99
+
+- id: senorge_coldest_day_yearly
+  name: Coldest day of the year (seNorge 2018)
+  short_name: Coldest day
+  produced_by:
+    workflow: yearly_minimum
+    arguments:
+      dataset_id: senorge_temperature_daily
+      variable: tg
+      temporal_extent: ["1990-01-01", "2026-01-01"]
+  description: >-
+    The lowest daily mean temperature of each year, over Norway at 1 km, from seNorge 2018
+    (MET Norway), computed by this service from the ingested daily dataset.
+  variable: tg
+  period_type: yearly
+  sync:
+    kind: static
+  source_crs: EPSG:32633
+  units: degC
+  resolution: 1 km x 1 km
+  source: Derived from seNorge 2018 daily mean temperature
+  source_url: https://thredds.met.no/thredds/catalog/senorge/seNorge_2018/Archive/catalog.html
+  license: CC-BY-4.0
+  providers:
+    - name: MET Norway
+      url: https://www.met.no/
+  display:
+    colormap: rdbu_r
+    range: [-30.0, 30.0]
+    nodata: -999.99
+
+- id: senorge_wettest_day_yearly
+  name: Wettest day of the year (seNorge 2018)
+  short_name: Wettest day
+  produced_by:
+    workflow: yearly_maximum
+    arguments:
+      dataset_id: senorge_precipitation_daily
+      variable: rr
+      temporal_extent: ["1990-01-01", "2026-01-01"]
+  description: >-
+    The highest daily precipitation of each year, over Norway at 1 km, from seNorge 2018 (MET
+    Norway), computed by this service from the ingested daily dataset.
+  variable: rr
+  period_type: yearly
+  sync:
+    kind: static
+  source_crs: EPSG:32633
+  units: mm/d
+  resolution: 1 km x 1 km
+  source: Derived from seNorge 2018 daily precipitation
+  source_url: https://thredds.met.no/thredds/catalog/senorge/seNorge_2018/Archive/catalog.html
+  license: CC-BY-4.0
+  providers:
+    - name: MET Norway
+      url: https://www.met.no/
+  display:
+    colormap: blues
+    range: [0.0, 150.0]
+    nodata: -999.99
