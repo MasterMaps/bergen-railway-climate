@@ -24,7 +24,7 @@ export type StationClimate = {
   records: { warmest: Extreme; coldest: Extreme; wettest: Extreme };
 };
 
-// Each station's indicators, by OpenStreetMap id and then indicator id, each a series of periods.
+// Each station's indicators, by OpenStreetMap id and then table id, each a series of periods.
 type Indicators = Map<string, MonthValue[]>;
 let profiles: Promise<Map<string, Indicators>> | undefined;
 
@@ -94,8 +94,8 @@ export async function loadStationClimate(
         .map((row) => [row.year, row.value]),
     );
 
-  const temperature = yearly("temperature_yearly");
-  const precipitation = yearly("precipitation_yearly");
+  const temperature = yearly("senorge_temperature_yearly_stations");
+  const precipitation = yearly("senorge_precipitation_yearly_stations");
   const years = [...temperature.keys()]
     .filter((year) => precipitation.has(year))
     .sort((a, b) => a - b)
@@ -105,15 +105,15 @@ export async function loadStationClimate(
       precipitation: precipitation.get(year) ?? NaN,
     }));
   const climate = normal(
-    series("temperature_monthly"),
-    series("precipitation_monthly"),
+    series("senorge_temperature_monthly_stations"),
+    series("senorge_precipitation_monthly_stations"),
     years,
   );
   if (!climate) return null;
 
-  const freezing = yearly("freezing_days");
-  const growing = yearly("growing_days");
-  const heavy = yearly("heavy_precipitation_days");
+  const freezing = yearly("senorge_freezing_days_yearly_stations");
+  const growing = yearly("senorge_growing_days_yearly_stations");
+  const heavy = yearly("senorge_heavy_precipitation_days_yearly_stations");
   const days = [...freezing.keys()]
     .filter((year) => growing.has(year) && heavy.has(year))
     .sort((a, b) => a - b)
@@ -136,9 +136,9 @@ export async function loadStationClimate(
     climate,
     days,
     records: {
-      warmest: extreme("warmest_day", true),
-      coldest: extreme("coldest_day", false),
-      wettest: extreme("wettest_day", true),
+      warmest: extreme("senorge_warmest_day_yearly_stations", true),
+      coldest: extreme("senorge_coldest_day_yearly_stations", false),
+      wettest: extreme("senorge_wettest_day_yearly_stations", true),
     },
   };
 }
@@ -148,8 +148,8 @@ export async function loadNormals(): Promise<Map<string, Climate>> {
   const normals = new Map<string, Climate>();
   for (const [station, indicators] of await loadProfiles()) {
     const climate = normal(
-      indicators.get("temperature_monthly") ?? [],
-      indicators.get("precipitation_monthly") ?? [],
+      indicators.get("senorge_temperature_monthly_stations") ?? [],
+      indicators.get("senorge_precipitation_monthly_stations") ?? [],
     );
     if (climate) normals.set(station, climate);
   }

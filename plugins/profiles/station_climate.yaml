@@ -1,27 +1,14 @@
 id: station_climate
 title: Climate at the Bergen Line's stations
-description: >-
-  Temperature, precipitation, the days that matter for the railway and the year's extremes at
-  each station of the Bergen Line, from seNorge 2018 (MET Norway), for the 1 km cell the station
-  is in.
+collection: bergen_line_stations
 indicators:
-  - id: temperature_monthly
-    table: senorge_temperature_monthly_stations
-  - id: precipitation_monthly
-    table: senorge_precipitation_monthly_stations
-  - id: temperature_yearly
-    table: senorge_temperature_yearly_stations
-  - id: precipitation_yearly
-    table: senorge_precipitation_yearly_stations
-  - id: freezing_days
-    table: senorge_freezing_days_yearly_stations
-  - id: growing_days
-    table: senorge_growing_days_yearly_stations
-  - id: heavy_precipitation_days
-    table: senorge_heavy_precipitation_days_yearly_stations
-  - id: warmest_day
-    table: senorge_warmest_day_yearly_stations
-  - id: coldest_day
-    table: senorge_coldest_day_yearly_stations
-  - id: wettest_day
-    table: senorge_wettest_day_yearly_stations
+  - senorge_temperature_monthly_stations
+  - senorge_precipitation_monthly_stations
+  - senorge_temperature_yearly_stations
+  - senorge_precipitation_yearly_stations
+  - senorge_freezing_days_yearly_stations
+  - senorge_growing_days_yearly_stations
+  - senorge_heavy_precipitation_days_yearly_stations
+  - senorge_warmest_day_yearly_stations
+  - senorge_coldest_day_yearly_stations
+  - senorge_wettest_day_yearly_stations
