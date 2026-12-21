@@ -1827,7 +1827,7 @@ wheels = [
 [[package]]
 name = "open-geo-service"
 version = "0.2.0"
-source = { git = "https://github.com/dhis2/open-geo-service.git?branch=main#5590ca51e4a31c8054b6c1c9eee25449ecb45b2a" }
+source = { git = "https://github.com/dhis2/open-geo-service.git?branch=main#0d81a66c92c1254c4535a93d6385a1c0c9bcd755" }
 dependencies = [
     { name = "httpx" },
 ]
