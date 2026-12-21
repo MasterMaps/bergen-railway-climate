@@ -1833,10 +1833,9 @@ wheels = [
 [[package]]
 name = "open-geo-service"
 version = "0.2.0"
-source = { git = "https://github.com/dhis2/open-geo-service.git?branch=main#f0230b981f0b2f95ec54c01bcda26877979a7955" }
+source = { git = "https://github.com/dhis2/open-geo-service.git?branch=main#fe9a72fe11f14d8d872b071072f5f2e85eea7ea6" }
 dependencies = [
     { name = "httpx" },
-    { name = "pystac" },
 ]
 
 [package.optional-dependencies]
@@ -1873,6 +1872,7 @@ server = [
     { name = "portalocker" },
     { name = "portolan-core" },
     { name = "pyarrow" },
+    { name = "pystac" },
     { name = "pystac-client" },
     { name = "python-dotenv" },
     { name = "python-multipart" },
