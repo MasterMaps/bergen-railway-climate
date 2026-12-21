@@ -11,7 +11,8 @@ export const TERRAIN_LAYER = 'terrain'
 type Collection = {
     'proj:code'?: string
     assets: { icechunk: { href: string } }
-    renders: { default: { 'ogs:variable': string; colormap: Record<string, string>; rescale: [number, number][] } }
+    'cube:variables': Record<string, { type?: string }>
+    renders: { default: { colormap: Record<string, string>; rescale: [number, number][] } }
 }
 
 export type TerrainStyle = { colours: string[]; range: [number, number] }
@@ -27,6 +28,10 @@ export async function addTerrain(map: MapLibreMap, opacity: number): Promise<Ter
     if (!response.ok) throw new Error(`${DATASET}: ${response.status}`)
     const collection = (await response.json()) as Collection
     const render = collection.renders.default
+    // The model's one data variable, as GeoService's map finds it.
+    const variables = Object.entries(collection['cube:variables'])
+    const variable = variables.find(([, described]) => described.type === 'data')?.[0]
+    if (!variable) throw new Error(`${DATASET}: no data variable`)
     const colours = Object.values(render.colormap)
     // Sea level up: the sea is 0 in the model, and a few cells read just below it.
     const range: [number, number] = [0, Math.ceil(render.rescale[0]?.[1] ?? 2000)]
@@ -43,7 +48,7 @@ export async function addTerrain(map: MapLibreMap, opacity: number): Promise<Ter
         new ZarrLayer({
             id: TERRAIN_LAYER,
             store,
-            variable: render['ogs:variable'],
+            variable,
             clim: range,
             colormap: colours,
             opacity,
